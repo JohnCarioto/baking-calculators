@@ -20,3 +20,5 @@ jobs:
       - run: npm run test:e2e
         env:
           CHROME_NO_SANDBOX: "1"
+      - run: python3 -m pip install --no-cache-dir -e "./python[dev]"
+      - run: command -v node && python3 -m pytest python/tests -q

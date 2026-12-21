@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HARNESS = Path(__file__).resolve().parent / "js_harness.mjs"
 NODE = shutil.which("node")
 
-pytestmark = pytest.mark.skipif(NODE is None, reason="node is required for the JS/Python parity test")
+pytestmark = pytest.mark.skipif(NODE is None and not os.environ.get("CI"), reason="node is required for the JS/Python parity test")
 
 NAN, INF = math.nan, math.inf
 MODULES = {"util": util, "spoon": spoon, "scaler": scaler, "physics": physics, "fat-phase": fat_phase, "leavening": leavening}
