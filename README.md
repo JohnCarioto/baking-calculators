@@ -2,6 +2,8 @@
 
 Four interactive, engineering-minded baking calculators that run entirely in your browser. No build step, no dependencies, no tracking, nothing is sent anywhere.
 
+These are works in progress. If you happen to find mistakes please let me know. I will be updating these as I test various recipes.
+
 | Calculator | What it computes |
 | --- | --- |
 | **Baker's % Scaler** (`scaler.html`) | Scales a formula by flour weight, target portion count or batch multiplier. Shows baker's percentages, spoon guides, net dough mass, portion yield, and browned-butter steam loss (~15.3% of the butter's mass). Finishes and optional add-ins scale with the batch but stay out of the yield. Ships with four example formulas and an editor for your own. |
