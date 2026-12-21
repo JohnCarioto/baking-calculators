@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "baking-calculators"
 version = "1.0.0"
-description = "Zero-dependency pure-math baking calculators for formula scaling, pan conversion, reductions, high-altitude adjustments, butter phase balancing, leavening estimation, and spoon approximations."
+description = "Zero-dependency pure-math baking calculators for formula scaling, pan conversion, reductions, high-altitude adjustments, butter phase balancing, leavening estimation, nutrition labels, flour protein blending, cacao rebalancing, dough water temperature, preferment unpacking, cake ratio balancing, and spoon approximations."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"

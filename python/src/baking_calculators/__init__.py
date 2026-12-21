@@ -3,7 +3,77 @@
 
 from __future__ import annotations
 
-from . import fat_phase, leavening, physics, scaler, spoon, util
+from . import (
+    cacao_rebalancer,
+    cake_ratio,
+    ddt,
+    fat_phase,
+    leavening,
+    nutrition,
+    physics,
+    preferment,
+    protein_blender,
+    scaler,
+    spoon,
+    util,
+)
+from .cacao_rebalancer import (
+    CACAO_PRESETS,
+    COCOA_BUTTER_FRACTION,
+    MAX_CACAO_PCT,
+    MIN_CACAO_PCT,
+    NONFAT_COCOA_SOLIDS_FRACTION,
+    rebalance_cacao,
+)
+from .cake_ratio import (
+    BAKING_POWDER_MAX_PCT,
+    BUTTER_WATER_FRACTION,
+    CAKE_STYLES,
+    EGG_TO_FAT_MIN_RATIO,
+    EGG_WATER_FRACTION,
+    FAT_TYPES,
+    LIQUID_TO_SUGAR_MIN_RATIO,
+    evaluate_cake_ratio,
+)
+from .ddt import (
+    COLD_WATER_C,
+    DEFAULT_INPUTS,
+    ICE_LATENT_EQUIV_C,
+    YEAST_WARM_WARN_C,
+    c_to_f,
+    calculate_ddt,
+    convert_ddt_inputs,
+    delta_c_to_f,
+    delta_f_to_c,
+    f_to_c,
+)
+from .nutrition import (
+    ALCOHOL_INGREDIENT_KEYS,
+    ATWATER_EXEMPTIONS,
+    BROWNED_BUTTER_EVAP_FRAC,
+    DAILY_VALUES,
+    EXAMPLE_NUTRITION_FORMULAS,
+    INGREDIENTS,
+    NUTRITION_TAGS,
+    SCALER_INGREDIENT_MAP,
+    VIEW_MODES,
+    compute_nutrition,
+    find_ingredient,
+    formula_to_nutrition_items,
+    nutrition_summary_text,
+)
+from .preferment import (
+    PREFERMENT_PRESETS,
+    SEED_STARTER_FRACTION,
+    calculate_preferment,
+)
+from .protein_blender import (
+    CORNSTARCH_MAX_SHARE,
+    FLOURS,
+    PROTEIN_PRESETS,
+    blend_flour,
+    find_flour,
+)
 from .fat_phase import (
     BUTTER_TYPES,
     CHILL_TIMES,
@@ -82,6 +152,12 @@ __all__ = [
     "physics",
     "fat_phase",
     "leavening",
+    "nutrition",
+    "protein_blender",
+    "cacao_rebalancer",
+    "ddt",
+    "preferment",
+    "cake_ratio",
     # util
     "to_number",
     "fmt_mass",
@@ -146,4 +222,55 @@ __all__ = [
     "check_published",
     "typical_soda_range",
     "analyze_mix",
+    # nutrition
+    "BROWNED_BUTTER_EVAP_FRAC",
+    "DAILY_VALUES",
+    "VIEW_MODES",
+    "NUTRITION_TAGS",
+    "ALCOHOL_INGREDIENT_KEYS",
+    "ATWATER_EXEMPTIONS",
+    "INGREDIENTS",
+    "SCALER_INGREDIENT_MAP",
+    "EXAMPLE_NUTRITION_FORMULAS",
+    "find_ingredient",
+    "formula_to_nutrition_items",
+    "compute_nutrition",
+    "nutrition_summary_text",
+    # protein_blender
+    "FLOURS",
+    "PROTEIN_PRESETS",
+    "CORNSTARCH_MAX_SHARE",
+    "find_flour",
+    "blend_flour",
+    # cacao_rebalancer
+    "COCOA_BUTTER_FRACTION",
+    "NONFAT_COCOA_SOLIDS_FRACTION",
+    "MIN_CACAO_PCT",
+    "MAX_CACAO_PCT",
+    "CACAO_PRESETS",
+    "rebalance_cacao",
+    # ddt
+    "ICE_LATENT_EQUIV_C",
+    "YEAST_WARM_WARN_C",
+    "COLD_WATER_C",
+    "DEFAULT_INPUTS",
+    "f_to_c",
+    "c_to_f",
+    "delta_f_to_c",
+    "delta_c_to_f",
+    "convert_ddt_inputs",
+    "calculate_ddt",
+    # preferment
+    "SEED_STARTER_FRACTION",
+    "PREFERMENT_PRESETS",
+    "calculate_preferment",
+    # cake_ratio
+    "BUTTER_WATER_FRACTION",
+    "EGG_WATER_FRACTION",
+    "CAKE_STYLES",
+    "FAT_TYPES",
+    "EGG_TO_FAT_MIN_RATIO",
+    "LIQUID_TO_SUGAR_MIN_RATIO",
+    "BAKING_POWDER_MAX_PCT",
+    "evaluate_cake_ratio",
 ]

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cake Ratio Balancer</title>
+<meta name="description" content="Audit cake and quick-bread batters against practical sugar-to-flour, egg-to-fat, liquid-to-sugar and baking-powder guidelines.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html">Nutrition</a>
+    <a href="protein-blender.html">Protein Blender</a>
+    <a href="cacao.html">Cacao</a>
+    <a href="ddt.html">DDT &amp; Ice</a>
+    <a href="preferment.html">Preferment</a>
+    <a href="cake-ratio.html" aria-current="page">Cake Ratio</a>
+  </nav>
+  <h1>Cake Ratio Balancer</h1>
+  <p>Check cake and quick-bread batters against practical sugar-to-flour, egg-to-fat, liquid-to-sugar, and 4% baking-powder guidelines.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Formula balance score</div><div class="v" id="dScore">4 / 4</div><div class="t" id="dScoreSub"></div></div>
+    <div class="dial"><div class="k">True batter hydration</div><div class="v" id="dHyd">0</div><div class="t" id="dHydSub"></div></div>
+    <div class="dial"><div class="k">Sugar : flour</div><div class="v" id="dSug">0</div><div class="t" id="dSugSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap stackcards">
+  <section class="card">
+    <h2>Cake batter formula inputs</h2>
+    <div class="four">
+      <div><label class="f" for="ckStyle">Cake style</label><select id="ckStyle"></select></div>
+      <div><label class="f" for="ckFlour">Flour (g)</label><input id="ckFlour" type="number" inputmode="decimal" min="1" step="10" value="250"></div>
+      <div><label class="f" for="ckSugar">Sugar (g)</label><input id="ckSugar" type="number" inputmode="decimal" min="0" step="10" value="275"></div>
+      <div><label class="f" for="ckFat">Fat — butter/oil (g)</label><input id="ckFat" type="number" inputmode="decimal" min="0" step="5" value="125"></div>
+    </div>
+    <div class="four">
+      <div><label class="f" for="ckEggs">Whole eggs (g)</label><input id="ckEggs" type="number" inputmode="decimal" min="0" step="10" value="150"></div>
+      <div><label class="f" for="ckLiq">Added liquid — milk/water (g)</label><input id="ckLiq" type="number" inputmode="decimal" min="0" step="10" value="200"></div>
+      <div><label class="f" for="ckBP">Baking powder (g)</label><input id="ckBP" type="number" inputmode="decimal" min="0" step="0.5" value="8.0"></div>
+      <div><label class="f" for="ckFatType">Fat type</label><select id="ckFatType"></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Structural balance audit (practical guidelines)</h2>
+    <div class="scroll">
+      <table class="stack" id="ckTable">
+        <thead><tr><th>Rule</th><th>Measured value</th><th>Status</th><th>Assessment</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">These thresholds are practical formulation guidelines (not rigid laws): high-ratio layer cakes typically run 75–140% sugar (sugar ≥ flour supported by emulsifiers/fine flour), pound cakes 75–105%, oil/chiffon 75–130%, and muffins 35–95%; egg weight ≥ 90% of fat weight stabilizes the emulsion; eggs + liquid ≥ 95% of sugar weight dissolves sucrose; baking powder ≤ 4.0% of flour avoids tunneling and collapse.</p>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/cake-ratio.js"></script>
+</body>
+</html>

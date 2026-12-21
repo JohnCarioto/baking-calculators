@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flour Protein Blender</title>
+<meta name="description" content="Blend two flours, cornstarch or vital wheat gluten to hit an exact target protein percentage by weight.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html">Nutrition</a>
+    <a href="protein-blender.html" aria-current="page">Protein Blender</a>
+    <a href="cacao.html">Cacao</a>
+    <a href="ddt.html">DDT &amp; Ice</a>
+    <a href="preferment.html">Preferment</a>
+    <a href="cake-ratio.html">Cake Ratio</a>
+  </nav>
+  <h1>Flour Protein Blender</h1>
+  <p>Dial in exact flour protein percentages by blending all-purpose flour with cornstarch, cake flour, bread flour, or vital wheat gluten.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Lower-protein mass</div><div class="v" id="dLow">-</div><div class="t" id="dLowSub"></div></div>
+    <div class="dial"><div class="k">Higher-protein mass</div><div class="v" id="dHigh">-</div><div class="t" id="dHighSub"></div></div>
+    <div class="dial"><div class="k">Resulting protein</div><div class="v" id="dTarget">-</div><div class="t" id="dTargetSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="card">
+    <h2>Target flour protein solver</h2>
+    <label class="f" id="presetLabel">Common target presets</label>
+    <div class="chips" id="fpPresets" role="group" aria-labelledby="presetLabel"></div>
+    <div class="four">
+      <div><label class="f" for="fpMass">Total flour mass (g)</label><input id="fpMass" type="number" inputmode="decimal" min="1" step="10" value="280"></div>
+      <div><label class="f" for="fpTarget">Target protein (%)</label><input id="fpTarget" type="number" inputmode="decimal" min="0" max="75" step="0.1" value="11.9"></div>
+      <div><label class="f" for="fpLow">Lower-protein component</label><select id="fpLow"></select></div>
+      <div><label class="f" for="fpHigh">Higher-protein component</label><select id="fpHigh"></select></div>
+    </div>
+    <div class="scroll gap">
+      <table class="stack" id="fpTable">
+        <thead><tr><th>Component</th><th class="num">Protein %</th><th class="num">Baker's %</th><th class="num">Weigh (g)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="fpNote"></p>
+    <p class="note">*Whole-wheat protein is high on paper, but bran interferes with gluten network formation, so it behaves slightly weaker than refined white flour of the same protein percentage.</p>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/protein-blender.js"></script>
+</body>
+</html>

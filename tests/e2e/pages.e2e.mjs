@@ -4,6 +4,8 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "../../scripts/serve.mjs";
 import { findChrome, launchBrowser, openPage } from "./cdp.mjs";
+import { DEFAULT_INPUTS, calculateDdt } from "../../public/js/core/ddt.js";
+import { INGREDIENTS } from "../../public/js/core/nutrition.js";
 
 const chrome = findChrome();
 const skip = chrome ? false : "Chrome not found";
@@ -19,7 +21,19 @@ after(async () => {
   srv?.server.close();
 });
 
-const PAGES = ["index.html", "scaler.html", "physics.html", "fat-phase.html", "leavening.html"];
+const PAGES = [
+  "index.html",
+  "scaler.html",
+  "physics.html",
+  "fat-phase.html",
+  "leavening.html",
+  "nutrition.html",
+  "protein-blender.html",
+  "cacao.html",
+  "ddt.html",
+  "preferment.html",
+  "cake-ratio.html",
+];
 
 async function page(name) {
   return openPage(browser, srv.url + "/" + name);
@@ -47,10 +61,21 @@ test("every page loads with no console errors, CSP violations or broken links", 
   }
 });
 
-test("hub links to all four calculators", { skip }, async () => {
+test("hub links to all ten calculators", { skip }, async () => {
   const p = await page("index.html");
   const hrefs = await p.eval("[...document.querySelectorAll('.tile')].map(a=>a.getAttribute('href'))");
-  assert.deepEqual(hrefs, ["scaler.html", "physics.html", "fat-phase.html", "leavening.html"]);
+  assert.deepEqual(hrefs, [
+    "scaler.html",
+    "physics.html",
+    "fat-phase.html",
+    "leavening.html",
+    "nutrition.html",
+    "protein-blender.html",
+    "cacao.html",
+    "ddt.html",
+    "preferment.html",
+    "cake-ratio.html",
+  ]);
   await p.close();
 });
 
@@ -196,6 +221,162 @@ test("leavening: example, rise chips, published check, edge inputs", { skip }, a
   for (const w of widths) assert.match(w, /^[\d.]+%$/);
   for (const v of ["", "-4", "abc", "1e999", "0"]) {
     for (const id of ["flour", "cocoa", "rise", "extra", "pubSoda", "pubPowder", "a0", "a7"]) {
+      await p.eval(setValue(id, v));
+      assert.equal(await p.eval(BAD), false, id + "=" + v);
+    }
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("nutrition: example formulas, view modes, toggles, custom sandbox and edge inputs", { skip }, async () => {
+  const p = await page("nutrition.html");
+  const initialCal = await p.eval(text("nfCal"));
+  assert.ok(Number(initialCal) > 0);
+  await p.eval(click("#modeChips button[data-mode='batch']"));
+  const batchCal = await p.eval(text("nfCal"));
+  assert.ok(Number(batchCal) > Number(initialCal));
+  await p.eval(click("#modeChips button[data-mode='100g']"));
+  assert.equal(await p.eval(text("nfServWt")), "100 g");
+  await p.eval(click("#clearBtn"));
+  assert.equal(await p.eval(text("nfCal")), "0");
+  await p.eval(setValue("addIngGrams", 100));
+  await p.eval(click("#addIngBtn"));
+  assert.ok(Number(await p.eval(text("nfCal"))) > 0);
+  // Typing a gram value through real text editing must keep focus, caret and decimals, and update the row.
+  const EDIT_STATE = "(()=>{const a=document.activeElement;if(!a||!a.classList.contains('g-edit'))return 'lost';const tr=a.closest('tr');return a.dataset.idx+'|'+a.value+'|'+tr.children[2].textContent+'|'+document.getElementById('nfCal').textContent})()";
+  const START_EDIT = "(()=>{const e=document.querySelector('#ingTable input.g-edit');e.focus();e.select();document.execCommand('delete');})()";
+  const INSERT = (ch) => "document.execCommand('insertText', false, " + JSON.stringify(ch) + ")";
+  await p.eval("document.getElementById('clearBtn').click()");
+  await p.eval(click("#modeChips button[data-mode='batch']"));
+  await p.eval(setValue("addIngSel", "ap_flour"));
+  await p.eval(setValue("addIngGrams", 100));
+  await p.eval(click("#addIngBtn"));
+  await p.eval(setValue("addIngSel", "butter"));
+  await p.eval(setValue("addIngGrams", 100));
+  await p.eval(click("#addIngBtn"));
+  const kcalPer100 = INGREDIENTS.ap_flour.kcal;
+  const butterKcal = INGREDIENTS.butter.kcal;
+  const TOTALS = "(()=>{const r=document.querySelector('#ingTable tbody tr:last-child');return r.children[1].textContent+'|'+r.children[2].textContent})()";
+  for (const [typed, grams] of [["12.5", 12.5], ["0.5", 0.5], ["125", 125]]) {
+    await p.eval(START_EDIT);
+    for (const ch of typed) await p.eval(INSERT(ch));
+    const [idx, val, rowKcal, labelKcal] = (await p.eval(EDIT_STATE)).split("|");
+    assert.equal(idx, "0");
+    assert.equal(val, typed);
+    assert.equal(rowKcal, String(Math.round(kcalPer100 * grams / 100)));
+    assert.equal(labelKcal, String(Math.round(kcalPer100 * grams / 100 + butterKcal)));
+    assert.equal(await p.eval(TOTALS), Math.round(grams + 100) + " g|" + Math.round(kcalPer100 * grams / 100 + butterKcal));
+  }
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    await p.eval(setValue("servInput", v));
+    assert.equal(await p.eval(BAD), false, "servInput=" + v);
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("protein blender: presets, zero target, error banner and edge inputs", { skip }, async () => {
+  const p = await page("protein-blender.html");
+  const initialLow = await p.eval(text("dLow"));
+  assert.match(initialLow, /101\.8 g/);
+  await p.eval(click("#fpPresets button[data-p='cake']"));
+  assert.notEqual(await p.eval(text("dLow")), initialLow);
+  await p.eval(setValue("fpLow", "cornstarch"));
+  await p.eval(setValue("fpTarget", 0));
+  assert.match(await p.eval(text("dLow")), /280\.0 g/);
+  assert.match(await p.eval(text("warn")), /Cornstarch/);
+  await p.eval(setValue("fpLow", "bread"));
+  await p.eval(setValue("fpHigh", "bread"));
+  assert.match(await p.eval(text("warn")), /strictly below/);
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    for (const id of ["fpMass", "fpTarget"]) {
+      await p.eval(setValue(id, v));
+      assert.equal(await p.eval(BAD), false, id + "=" + v);
+    }
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("cacao rebalancer: defaults, presets, sugar adjustment and edge inputs", { skip }, async () => {
+  const p = await page("cacao.html");
+  assert.equal(await p.eval(text("dUse")), "141 g");
+  assert.equal(await p.eval(text("dSug")), "+59 g");
+  await p.eval(click("#chPresets button[data-id='70-to-55']"));
+  assert.equal(await p.eval(text("dUse")), "255 g");
+  assert.match(await p.eval(text("dSug")), /^-/);
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    for (const id of ["chMass", "chFrom", "chTo"]) {
+      await p.eval(setValue(id, v));
+      assert.equal(await p.eval(BAD), false, id + "=" + v);
+    }
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("ddt: 3x/4x factor, unit conversion, zero friction, ice split and edge inputs", { skip }, async () => {
+  const p = await page("ddt.html");
+  assert.equal(await p.eval(text("dWater")), "75.0°F");
+  await p.eval(setValue("ddtFric", 0));
+  assert.equal(await p.eval(text("dWater")), "90.0°F");
+  await p.eval(click("#ddtUnit button[data-u='C']"));
+  assert.match(await p.eval(text("dWater")), /°C$/);
+  await p.eval(setValue("ddtTarget", 22));
+  await p.eval(setValue("ddtRoom", 26));
+  await p.eval(setValue("ddtFlour", 25));
+  await p.eval(setValue("ddtFric", 10));
+  await p.eval(setValue("iceTapT", 20));
+  assert.match(await p.eval(text("iceOut")), /Use ice-water blend/);
+  // Blank fields in Celsius mode must fall back to the Celsius defaults, not the Fahrenheit ones.
+  for (const id of ["ddtTarget", "ddtRoom", "ddtFlour", "ddtFric"]) await p.eval(setValue(id, ""));
+  const expectedC = calculateDdt({ unit: "C", ...DEFAULT_INPUTS.C, usePreferment: false });
+  assert.equal(await p.eval(text("dWater")), expectedC.requiredWater.toFixed(1) + "°C");
+  // A legitimate 0 friction stays 0 (it is not replaced by the default).
+  await p.eval(setValue("ddtTarget", 24));
+  await p.eval(setValue("ddtRoom", 21));
+  await p.eval(setValue("ddtFlour", 20));
+  await p.eval(setValue("ddtFric", 0));
+  assert.equal(await p.eval(text("dWater")), "31.0°C");
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    for (const id of ["ddtTarget", "ddtRoom", "ddtFlour", "ddtFric", "iceWaterG", "iceTapT"]) {
+      await p.eval(setValue(id, v));
+      assert.equal(await p.eval(BAD), false, id + "=" + v);
+    }
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("preferment: presets, water/flour exceeded warnings and edge inputs", { skip }, async () => {
+  const p = await page("preferment.html");
+  assert.equal(await p.eval(text("dDough")), "1740 g");
+  assert.equal(await p.eval(text("dFinalW")), "520 g");
+  await p.eval(click("#pfPresets button[data-id='biga']"));
+  assert.equal(await p.eval(text("dPref")), "620 g");
+  await p.eval(setValue("pfShare", 60));
+  await p.eval(setValue("pfPrefHyd", 150));
+  assert.match(await p.eval(text("warn")), /exceeds total dough water/);
+  assert.match(await p.eval(text("dFinalW")), /^-/);
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    for (const id of ["pfFlour", "pfHyd", "pfSalt", "pfYeast", "pfShare", "pfPrefHyd"]) {
+      await p.eval(setValue(id, v));
+      assert.equal(await p.eval(BAD), false, id + "=" + v);
+    }
+  }
+  assert.deepEqual(p.problems, []);
+  await p.close();
+});
+
+test("cake ratio: score, style change, rule flags and edge inputs", { skip }, async () => {
+  const p = await page("cake-ratio.html");
+  assert.equal(await p.eval(text("dScore")), "4 / 4");
+  await p.eval(setValue("ckStyle", "pound"));
+  assert.equal(await p.eval(text("dScore")), "3 / 4");
+  assert.match(await p.eval(text("warn")), /Sugar-to-Flour/);
+  for (const v of ["", "0", "-5", "abc", "1e999"]) {
+    for (const id of ["ckFlour", "ckSugar", "ckFat", "ckEggs", "ckLiq", "ckBP"]) {
       await p.eval(setValue(id, v));
       assert.equal(await p.eval(BAD), false, id + "=" + v);
     }

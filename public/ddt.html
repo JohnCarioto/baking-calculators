@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dough Water Temp &amp; Ice (DDT)</title>
+<meta name="description" content="Calculate desired dough temperature (DDT) mix-water temperature and ice-water splits in Fahrenheit or Celsius.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html">Nutrition</a>
+    <a href="protein-blender.html">Protein Blender</a>
+    <a href="cacao.html">Cacao</a>
+    <a href="ddt.html" aria-current="page">DDT &amp; Ice</a>
+    <a href="preferment.html">Preferment</a>
+    <a href="cake-ratio.html">Cake Ratio</a>
+  </nav>
+  <h1>Desired Dough Temperature (DDT) &amp; Ice</h1>
+  <p>Compute exact mix-water temperature and ice-water splits from room temperature, flour temperature, mixer friction factor, and preferment.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Required mix water temp</div><div class="v" id="dWater">0</div><div class="t" id="dWaterSub"></div></div>
+    <div class="dial"><div class="k">Formula multiplier</div><div class="v" id="dFactor">3</div><div class="t" id="dFactorSub"></div></div>
+    <div class="dial"><div class="k">Ice-water split</div><div class="v small-text" id="dIce">-</div><div class="t" id="dIceSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap stackcards">
+  <section class="card">
+    <div class="row-head">
+      <h2>Thermal mixing inputs</h2>
+      <div class="chips" id="ddtUnit" role="group" aria-label="Temperature unit">
+        <button type="button" data-u="F" aria-pressed="true">°F (Fahrenheit)</button>
+        <button type="button" data-u="C" aria-pressed="false">°C (Celsius)</button>
+      </div>
+    </div>
+    <div class="three">
+      <div><label class="f" for="ddtTarget">Desired dough temp (DDT)</label><input id="ddtTarget" type="number" inputmode="decimal" step="0.5" value="76"></div>
+      <div><label class="f" for="ddtRoom">Room temperature</label><input id="ddtRoom" type="number" inputmode="decimal" step="0.5" value="70"></div>
+      <div><label class="f" for="ddtFlour">Flour temperature</label><input id="ddtFlour" type="number" inputmode="decimal" step="0.5" value="68"></div>
+    </div>
+    <div class="three">
+      <div>
+        <label class="f" for="ddtFric">Mixer friction factor</label>
+        <input id="ddtFric" type="number" inputmode="decimal" min="0" step="0.5" value="15">
+        <p class="note" id="fricHint">Hand mix: 2–5°F · Stand low: 12–18°F · High: 22–28°F</p>
+      </div>
+      <div>
+        <label class="f" for="ddtUsePref">Use preferment / levain?</label>
+        <select id="ddtUsePref">
+          <option value="0">No (straight dough — 3× factor)</option>
+          <option value="1">Yes (preferment — 4× factor)</option>
+        </select>
+      </div>
+      <div id="prefWrap" class="muted-field">
+        <label class="f" for="ddtPref">Preferment temperature</label>
+        <input id="ddtPref" type="number" inputmode="decimal" step="0.5" value="72" disabled>
+      </div>
+    </div>
+    <p class="note">Formula: required water temp = (factor × DDT) − room − flour − friction (− preferment when using the 4× factor). Ice substitution uses the latent heat of fusion of ice (334 J/g ÷ 4.184 J/g·°C ≈ 79.8°C equivalent): ice fraction = (tap°C − target°C) ÷ (tap°C + 79.8).</p>
+  </section>
+
+  <section class="card">
+    <h2>Ice-water split (if target water &lt; cold tap water)</h2>
+    <div class="two">
+      <div><label class="f" for="iceWaterG">Total mix water needed (g)</label><input id="iceWaterG" type="number" inputmode="decimal" min="1" step="10" value="350"></div>
+      <div><label class="f" for="iceTapT">Cold tap water temperature</label><input id="iceTapT" type="number" inputmode="decimal" step="0.5" value="60"></div>
+    </div>
+    <div id="iceOut" class="verdict"></div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/ddt.js"></script>
+</body>
+</html>

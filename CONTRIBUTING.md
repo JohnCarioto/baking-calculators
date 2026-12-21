@@ -15,9 +15,29 @@ in the same commit, and must pass the cross-language parity test:
 python3 -m pytest python/tests/test_js_parity.py
 ```
 
+| JavaScript module (`public/js/core/`) | Python module (`python/src/baking_calculators/`) |
+| --- | --- |
+| `util.js` | `util.py` |
+| `spoon.js` | `spoon.py` |
+| `scaler.js` | `scaler.py` |
+| `physics.js` | `physics.py` |
+| `fat-phase.js` | `fat_phase.py` |
+| `leavening.js` | `leavening.py` |
+| `nutrition.js` | `nutrition.py` |
+| `protein-blender.js` | `protein_blender.py` |
+| `cacao.js` | `cacao_rebalancer.py` |
+| `ddt.js` | `ddt.py` |
+| `preferment.js` | `preferment.py` |
+| `cake-ratio.js` | `cake_ratio.py` |
+
 The parity test runs the real JavaScript modules under Node and the Python port on the same generated vectors and fails on any difference. If you add a new exported function or constant, port it, add it to the vector lists in `python/tests/test_js_parity.py` (the test also fails if a JavaScript export has no Python counterpart), and add unit tests on both sides.
 
 `reference/leavening.py` is a separate, readable implementation of the leavening method used by `tests/leavening-parity.test.mjs`; keep it in agreement with the leavening constants too.
+
+## Data integrity and content checks
+
+- **Nutrition data integrity** (`tests/nutrition.test.mjs` and `python/tests/test_nutrition.py`): every entry in `INGREDIENTS` is checked for finite non-negative numbers, `sug <= carb`, `addSug <= sug`, `fib + sug <= carb + 0.05`, `sat <= fat`, and Atwater energy consistency (unless explicitly listed with a reason in `ATWATER_EXEMPTIONS`).
+- **Static safety & forbidden-content scan** (`tests/static-scan.test.mjs` and `python/tests/test_content_scan.py`): fails if `public/` uses unsafe DOM/eval APIs or unauthorized external URLs/CDNs, or if `public/`, `python/`, or documentation files contain terms listed in the scan tests.
 
 ## Porting conventions
 

@@ -18,7 +18,20 @@ from pathlib import Path
 import pytest
 
 import baking_calculators as bc
-from baking_calculators import fat_phase, leavening, physics, scaler, spoon, util
+from baking_calculators import (
+    cacao_rebalancer,
+    cake_ratio,
+    ddt,
+    fat_phase,
+    leavening,
+    nutrition,
+    physics,
+    preferment,
+    protein_blender,
+    scaler,
+    spoon,
+    util,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = Path(__file__).resolve().parent / "js_harness.mjs"
@@ -27,7 +40,20 @@ NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None and not os.environ.get("CI"), reason="node is required for the JS/Python parity test")
 
 NAN, INF = math.nan, math.inf
-MODULES = {"util": util, "spoon": spoon, "scaler": scaler, "physics": physics, "fat-phase": fat_phase, "leavening": leavening}
+MODULES = {
+    "util": util,
+    "spoon": spoon,
+    "scaler": scaler,
+    "physics": physics,
+    "fat-phase": fat_phase,
+    "leavening": leavening,
+    "nutrition": nutrition,
+    "protein-blender": protein_blender,
+    "cacao": cacao_rebalancer,
+    "ddt": ddt,
+    "preferment": preferment,
+    "cake-ratio": cake_ratio,
+}
 
 
 def snake(name: str) -> str:
@@ -108,6 +134,14 @@ def build_calls():
         "fat-phase": ["BUTTER_TYPES", "PHASES", "RESTORE_PRESETS", "SWAP_FATS", "FLOUR_PROFILES", "OVEN_TEMPS", "CHILL_TIMES"],
         "leavening": ["SODA_G_PER_TSP", "POWDER_G_PER_TSP", "POWDER_G_PER_G_SODA_GAS", "MOLASSES_NV", "ACID_NV",
                       "SELF_RISING_POWDER_PER_100G", "RISE_LEVELS", "ACID_ROWS", "ACID_LABELS", "ACID_BASIS", "EXAMPLES"],
+        "nutrition": ["BROWNED_BUTTER_EVAP_FRAC", "DAILY_VALUES", "VIEW_MODES", "NUTRITION_TAGS", "ALCOHOL_INGREDIENT_KEYS",
+                      "ATWATER_EXEMPTIONS", "INGREDIENTS", "SCALER_INGREDIENT_MAP", "EXAMPLE_NUTRITION_FORMULAS"],
+        "protein-blender": ["FLOURS", "PROTEIN_PRESETS", "CORNSTARCH_MAX_SHARE"],
+        "cacao": ["COCOA_BUTTER_FRACTION", "NONFAT_COCOA_SOLIDS_FRACTION", "MIN_CACAO_PCT", "MAX_CACAO_PCT", "CACAO_PRESETS"],
+        "ddt": ["ICE_LATENT_EQUIV_C", "YEAST_WARM_WARN_C", "COLD_WATER_C", "DEFAULT_INPUTS"],
+        "preferment": ["SEED_STARTER_FRACTION", "PREFERMENT_PRESETS"],
+        "cake-ratio": ["BUTTER_WATER_FRACTION", "EGG_WATER_FRACTION", "CAKE_STYLES", "FAT_TYPES",
+                       "EGG_TO_FAT_MIN_RATIO", "LIQUID_TO_SUGAR_MIN_RATIO", "BAKING_POWDER_MAX_PCT"],
     }.items():
         for n in names:
             add(mod, n)
@@ -296,6 +330,187 @@ def build_calls():
     add("leavening", "analyzeMix", {**base_mix, "cocoaG": 30, "cocoaType": "natural cocoa", "acidsG": {}})
     add("leavening", "analyzeMix", {**base_mix, "pubPowderG": 0})
     add("leavening", "analyzeMix", {**base_mix, "pubSodaG": 0})
+
+    # nutrition: every ingredient key, every example formula, toggles, modes, edge/error vectors
+    ing_keys = list(nutrition.INGREDIENTS)
+    for k in ing_keys:
+        add("nutrition", "findIngredient", k)
+        add("nutrition", "computeNutrition", [{"key": k, "grams": 100, "tag": ""}], {"viewMode": "batch"})
+    add("nutrition", "findIngredient", "unknown_ing")
+    for f in scaler.EXAMPLE_FORMULAS:
+        add("nutrition", "formulaToNutritionItems", f)
+    add("nutrition", "formulaToNutritionItems", None)
+    add("nutrition", "formulaToNutritionItems", {"items": [{"name": "Unmapped Item", "grams": 10}]})
+    for nf in nutrition.EXAMPLE_NUTRITION_FORMULAS:
+        for mode in ("serving", "batch", "100g"):
+            for inc_f in (True, False):
+                for inc_o in (True, False):
+                    add("nutrition", "computeNutrition", nf["items"], {
+                        "multiplier": 1, "servings": nf["servings"], "viewMode": mode,
+                        "includeFinish": inc_f, "includeOptional": inc_o,
+                    })
+                    res = nutrition.compute_nutrition(nf["items"], {
+                        "multiplier": 1, "servings": nf["servings"], "viewMode": mode,
+                        "includeFinish": inc_f, "includeOptional": inc_o,
+                    })
+                    add("nutrition", "nutritionSummaryText", nf["name"], nf["unit"], res)
+    for bad_opts in (
+        {"multiplier": 0}, {"multiplier": -1}, {"multiplier": NAN}, {"multiplier": ""}, {"multiplier": None},
+        {"servings": 0}, {"servings": -3}, {"servings": INF}, {"viewMode": "cups"}, {"viewMode": None},
+    ):
+        add("nutrition", "computeNutrition", [{"key": "ap_flour", "grams": 100}], bad_opts)
+    for bad_items in (
+        "nope",
+        [None],
+        [{"key": "nope", "grams": 10}],
+        [{"key": "ap_flour", "grams": -1}],
+        [{"key": "ap_flour", "grams": NAN}],
+        [{"key": "ap_flour", "grams": ""}],
+        [{"key": "ap_flour", "grams": 10, "tag": "bad"}],
+        [{"key": "butter", "grams": "0", "tag": "bb"}],
+        [{"key": "butter", "grams": 227, "tag": "browned_butter"}],
+        [],
+    ):
+        add("nutrition", "computeNutrition", bad_items, {"viewMode": "100g"})
+    for _ in range(80):
+        chosen = [{"key": rng.choice(ing_keys), "grams": rng.choice([0, r(0.5, 400, 1)]),
+                   "tag": rng.choice(["", "", "bb", "finish", "optional"])} for _ in range(rng.randint(1, 5))]
+        add("nutrition", "computeNutrition", chosen, {
+            "multiplier": rng.choice([0.5, 1, 1.5, 2, r(0.25, 3, 2)]),
+            "servings": rng.choice([1, 12, 24, r(1, 50, 0)]),
+            "viewMode": rng.choice(["serving", "batch", "100g"]),
+            "includeFinish": rng.choice([True, False]),
+            "includeOptional": rng.choice([True, False]),
+        })
+
+    # protein-blender: every flour, presets, zeros, strings, errors, huge values
+    flour_ids = [f["id"] for f in protein_blender.FLOURS]
+    for fid in flour_ids + ["nope", None]:
+        add("protein-blender", "findFlour", fid)
+    for p in protein_blender.PROTEIN_PRESETS:
+        add("protein-blender", "blendFlour", {"totalMassG": 280, "targetProteinPct": p["targetPct"], "lowId": p["lowId"], "highId": p["highId"]})
+    for target in (0, "0", -1, 7.5, 10.5, 11.9, 12.7, 75, 100, 101, "", "abc", NAN, INF, None):
+        add("protein-blender", "blendFlour", {"totalMassG": 280, "targetProteinPct": target, "lowId": "cornstarch", "highId": "vital-wheat-gluten"})
+    for mass in (0, "0", -5, 1, 280, 1e6, 1e12, "", "abc", NAN, INF, None):
+        add("protein-blender", "blendFlour", {"totalMassG": mass, "targetProteinPct": 11.5, "lowId": "standard-ap", "highId": "bread"})
+    for _ in range(120):
+        lo = rng.choice(flour_ids)
+        hi = rng.choice(flour_ids)
+        add("protein-blender", "blendFlour", {
+            "totalMassG": rng.choice([0, -10, 280, r(10, 5000, 1)]),
+            "targetProteinPct": rng.choice([0, r(0, 80, 2)]),
+            "lowId": lo, "highId": hi,
+        })
+
+    # cacao: presets, boundaries, zeros, negatives, strings, huge values
+    for p in cacao_rebalancer.CACAO_PRESETS:
+        add("cacao", "rebalanceCacao", {"massG": 200, "fromPct": p["fromPct"], "toPct": p["toPct"]})
+    for bad in (0, "0", -10, 29, 29.9, 30, 49.9, 50, 60, 85, 100, 100.1, "", "abc", NAN, INF, 1e8, None):
+        add("cacao", "rebalanceCacao", {"massG": 200, "fromPct": bad, "toPct": 70})
+        add("cacao", "rebalanceCacao", {"massG": 200, "fromPct": 60, "toPct": bad})
+        add("cacao", "rebalanceCacao", {"massG": bad, "fromPct": 60, "toPct": 85})
+    for _ in range(100):
+        add("cacao", "rebalanceCacao", {"massG": r(1, 2000, 1), "fromPct": r(30, 100, 1), "toPct": r(30, 100, 1)})
+
+    # ddt: converters, both units, zeros, strings, impossible cases, errors
+    for x in (-40, 0, -0.0, 32, 68, 76, 100, 212, 1e6, NAN):
+        add("ddt", "fToC", x)
+        add("ddt", "cToF", x)
+        add("ddt", "deltaFToC", x)
+        add("ddt", "deltaCToF", x)
+    for u1 in ("F", "C", "K"):
+        for u2 in ("F", "C"):
+            add("ddt", "convertDdtInputs", ddt.DEFAULT_INPUTS["F"], u1, u2)
+            add("ddt", "convertDdtInputs", {"ddt": "0", "room": "0", "flour": "0", "friction": "0", "preferment": "0", "waterG": 350, "tap": "0"}, u1, u2)
+    ddt_edge_cases = [
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": 15, "usePreferment": False, "waterG": 350, "tap": 60},
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": 0, "usePreferment": True, "preferment": 72, "waterG": 350, "tap": 60},
+        {"unit": "C", "ddt": 22, "room": 26, "flour": 25, "friction": 10, "usePreferment": False, "waterG": 400, "tap": 20},
+        {"unit": "C", "ddt": 20, "room": 32, "flour": 30, "friction": 15, "usePreferment": False, "waterG": 350, "tap": 15},
+        {"unit": "C", "ddt": 40, "room": 5, "flour": 5, "friction": 0, "usePreferment": False, "waterG": 350, "tap": 15},
+        {"unit": "C", "ddt": 28, "room": 18, "flour": 18, "friction": 2, "usePreferment": False, "waterG": 350, "tap": 15},
+        {"unit": "C", "ddt": 24, "room": 21, "flour": 20, "friction": 8, "usePreferment": False, "waterG": 350, "tap": 0},
+        {"unit": "C", "ddt": 24, "room": 21, "flour": 20, "friction": 8, "usePreferment": False, "waterG": 350, "tap": 105},
+        {"unit": "C", "ddt": "24", "room": "0", "flour": "0", "friction": "0", "usePreferment": False, "waterG": "350", "tap": "15"},
+        {"unit": "K", "ddt": 24, "room": 20, "flour": 20, "friction": 5},
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": -1},
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": 10, "waterG": 0},
+        {"unit": "F", "ddt": "", "room": 70, "flour": 68, "friction": 10},
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": 10, "usePreferment": True, "preferment": None},
+        {"unit": "F", "ddt": 76, "room": 70, "flour": 68, "friction": 10},
+    ]
+    for case in ddt_edge_cases:
+        add("ddt", "calculateDdt", case)
+    for _ in range(120):
+        u = rng.choice(["F", "C"])
+        lo, hi = (40, 100) if u == "F" else (-5, 45)
+        add("ddt", "calculateDdt", {
+            "unit": u,
+            "ddt": r(lo, hi, 1), "room": r(lo, hi, 1), "flour": r(lo, hi, 1),
+            "friction": rng.choice([0, r(0, 30, 1)]),
+            "usePreferment": rng.choice([True, False]),
+            "preferment": r(lo, hi, 1),
+            "waterG": r(50, 2000, 0),
+            "tap": r(lo, hi, 1),
+        })
+
+    # preferment: presets, zeros, waterExceeded, flourExceeded, errors
+    for p in preferment.PREFERMENT_PRESETS:
+        add("preferment", "calculatePreferment", {
+            "totalFlourG": 1000, "overallHydrationPct": 72, "saltPct": 2, "yeastPct": 0,
+            "prefermentFlourPct": p["prefermentFlourPct"], "prefermentHydrationPct": p["prefermentHydrationPct"],
+        })
+    for case in (
+        {"totalFlourG": 1000, "overallHydrationPct": 70, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 50, "prefermentHydrationPct": 160},
+        {"totalFlourG": 1000, "overallHydrationPct": 70, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 120, "prefermentHydrationPct": 50},
+        {"totalFlourG": 1000, "overallHydrationPct": 60, "saltPct": 0, "yeastPct": 0, "prefermentFlourPct": 120, "prefermentHydrationPct": 100},
+        {"totalFlourG": 500, "overallHydrationPct": "0", "saltPct": "0", "yeastPct": "0", "prefermentFlourPct": "0", "prefermentHydrationPct": "0"},
+        {"totalFlourG": 0, "overallHydrationPct": 70, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 20, "prefermentHydrationPct": 100},
+        {"totalFlourG": -10, "overallHydrationPct": 70, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 20, "prefermentHydrationPct": 100},
+        {"totalFlourG": 1000, "overallHydrationPct": -1, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 20, "prefermentHydrationPct": 100},
+        {"totalFlourG": "", "overallHydrationPct": 70, "saltPct": 2, "yeastPct": 0, "prefermentFlourPct": 20, "prefermentHydrationPct": 100},
+        {"totalFlourG": 1e7, "overallHydrationPct": 75, "saltPct": 2.2, "yeastPct": 0.5, "prefermentFlourPct": 25, "prefermentHydrationPct": 100},
+    ):
+        add("preferment", "calculatePreferment", case)
+    for _ in range(100):
+        add("preferment", "calculatePreferment", {
+            "totalFlourG": r(100, 5000, 0),
+            "overallHydrationPct": r(40, 120, 1),
+            "saltPct": rng.choice([0, r(0, 4, 2)]),
+            "yeastPct": rng.choice([0, r(0, 3, 2)]),
+            "prefermentFlourPct": r(0, 130, 1),
+            "prefermentHydrationPct": r(0, 180, 1),
+        })
+
+    # cake-ratio: all styles, both fat types, boundaries, zeros, errors
+    cake_styles = list(cake_ratio.CAKE_STYLES)
+    fat_types = list(cake_ratio.FAT_TYPES)
+    for st in cake_styles + ["sponge", None]:
+        for ft in fat_types + ["lard"]:
+            add("cake-ratio", "evaluateCakeRatio", {
+                "style": st, "flourG": 250, "sugarG": 275, "fatG": 125,
+                "eggsG": 150, "liquidG": 200, "bakingPowderG": 8, "fatType": ft,
+            })
+    for bad_case in (
+        {"flourG": 0, "sugarG": 100, "fatG": 100, "eggsG": 100, "liquidG": 100, "bakingPowderG": 4},
+        {"flourG": -10, "sugarG": 100, "fatG": 100, "eggsG": 100, "liquidG": 100, "bakingPowderG": 4},
+        {"flourG": 250, "sugarG": -1, "fatG": 100, "eggsG": 100, "liquidG": 100, "bakingPowderG": 4},
+        {"flourG": "", "sugarG": 100, "fatG": 100, "eggsG": 100, "liquidG": 100, "bakingPowderG": 4},
+        {"flourG": 250, "sugarG": 0, "fatG": 0, "eggsG": 0, "liquidG": 0, "bakingPowderG": 0},
+        {"flourG": "250", "sugarG": "250", "fatG": "125", "eggsG": "112.5", "liquidG": "125", "bakingPowderG": "10.125"},
+    ):
+        add("cake-ratio", "evaluateCakeRatio", bad_case)
+    for _ in range(120):
+        add("cake-ratio", "evaluateCakeRatio", {
+            "style": rng.choice(cake_styles),
+            "flourG": r(50, 1000, 0),
+            "sugarG": rng.choice([0, r(0, 600, 0)]),
+            "fatG": rng.choice([0, r(0, 400, 0)]),
+            "eggsG": rng.choice([0, r(0, 400, 0)]),
+            "liquidG": rng.choice([0, r(0, 500, 0)]),
+            "bakingPowderG": rng.choice([0, r(0, 20, 1)]),
+            "fatType": rng.choice(fat_types),
+        })
     return calls
 
 
@@ -384,3 +599,27 @@ def test_vector_counts_are_substantial(results):
     for (m, _f, _a), _j, _p in results:
         per[m] = per.get(m, 0) + 1
     assert all(per.get(m, 0) >= 30 for m in MODULE_NAMES), per
+
+
+def test_mutation_detection_catches_drift(monkeypatch):
+    """Sanity check: mutating a constant in a new Python module breaks parity with JS."""
+    # 1. Mutate cacao cocoa-butter fraction
+    call1 = ("cacao", "rebalanceCacao", [{"massG": 200, "fromPct": 60, "toPct": 85}])
+    clean1 = run_python(call1)
+    monkeypatch.setattr(cacao_rebalancer, "COCOA_BUTTER_FRACTION", 0.55)
+    mutated1 = run_python(call1)
+    assert same(clean1, mutated1) is not None
+
+    # 2. Mutate DDT latent heat equivalent
+    call2 = ("ddt", "calculateDdt", [{"unit": "C", "ddt": 22, "room": 26, "flour": 25, "friction": 10, "waterG": 400, "tap": 20}])
+    clean2 = run_python(call2)
+    monkeypatch.setattr(ddt, "ICE_LATENT_EQUIV_C", 80.5)
+    mutated2 = run_python(call2)
+    assert same(clean2, mutated2) is not None
+
+    # 3. Mutate cake-ratio baking-powder threshold
+    call3 = ("cake-ratio", "evaluateCakeRatio", [{"style": "highratio", "flourG": 250, "sugarG": 275, "fatG": 125, "eggsG": 150, "liquidG": 200, "bakingPowderG": 10.0, "fatType": "butter"}])
+    clean3 = run_python(call3)
+    monkeypatch.setattr(cake_ratio, "BAKING_POWDER_MAX_PCT", 3.5)
+    mutated3 = run_python(call3)
+    assert same(clean3, mutated3) is not None

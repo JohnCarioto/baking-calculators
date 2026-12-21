@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baking Nutrition Calculator</title>
+<meta name="description" content="Estimate calories, macronutrients, sodium and FDA-style %DV for generic baking formulas or custom ingredient lists.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html" aria-current="page">Nutrition</a>
+    <a href="protein-blender.html">Protein Blender</a>
+    <a href="cacao.html">Cacao</a>
+    <a href="ddt.html">DDT &amp; Ice</a>
+    <a href="preferment.html">Preferment</a>
+    <a href="cake-ratio.html">Cake Ratio</a>
+  </nav>
+  <h1>Baking Nutrition Calculator</h1>
+  <p>Estimate calories, macros, sugar, sodium and FDA-style % Daily Value for the built-in example formulas or a custom formula built from the per-100 g reference table. Edit any gram weight, scale the batch, or toggle finishes and optional add-ins.</p>
+  <div class="read">
+    <div class="dial"><div class="k" id="kCal">Calories / serving</div><div class="v" id="dCal">0</div><div class="t" id="dCalSub"></div></div>
+    <div class="dial">
+      <div class="k">Macros (Fat · Carb · Prot)</div>
+      <div class="v small-text" id="dMacro"></div>
+      <div class="mbar" id="mbar"><span class="mb-fat" id="mbFat"></span><span class="mb-carb" id="mbCarb"></span><span class="mb-prot" id="mbProt"></span></div>
+      <div class="t" id="dMacroPct"></div>
+    </div>
+    <div class="dial"><div class="k">Sugar &amp; sodium</div><div class="v small-text" id="dSug"></div><div class="t" id="dNa"></div></div>
+    <div class="dial"><div class="k" id="kMass">Serving weight</div><div class="v" id="dMass">0</div><div class="t" id="dMassSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap stackcards">
+  <div class="card">
+    <div class="two">
+      <div>
+        <label class="f" for="recipeSel">Formula (or custom sandbox)</label>
+        <select id="recipeSel"></select>
+      </div>
+      <div>
+        <label class="f" id="multLabel">Batch multiplier</label>
+        <div class="chips" id="multChips" role="group" aria-labelledby="multLabel">
+          <button type="button" data-m="0.5">0.5×</button>
+          <button type="button" data-m="1" aria-pressed="true">1×</button>
+          <button type="button" data-m="1.5">1.5×</button>
+          <button type="button" data-m="2">2×</button>
+          <button type="button" data-m="3">3×</button>
+        </div>
+      </div>
+    </div>
+    <div class="three">
+      <div>
+        <label class="f" for="servInput">Servings / yield (<span id="unitLbl">cookies</span>)</label>
+        <input id="servInput" type="number" inputmode="decimal" min="1" step="1" value="29">
+      </div>
+      <div>
+        <label class="f" id="modeLabel">Display mode</label>
+        <div class="chips" id="modeChips" role="group" aria-labelledby="modeLabel">
+          <button type="button" data-mode="serving" aria-pressed="true">Per serving</button>
+          <button type="button" data-mode="batch">Whole batch</button>
+          <button type="button" data-mode="100g">Per 100 g</button>
+        </div>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="chkFinish" checked> Include finishes / glazes</label>
+        <label><input type="checkbox" id="chkOpt"> Include optional add-ins</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="card">
+      <div class="row-head">
+        <h2 id="rTitle">Ingredient breakdown</h2>
+        <div class="btn-group">
+          <button type="button" class="btn" id="resetBtn">Reset formula</button>
+          <button type="button" class="btn" id="clearBtn">Start custom</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table class="stack" id="ingTable">
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th class="num">Mass (g)</th>
+              <th class="num">kcal</th>
+              <th class="num">% kcal</th>
+              <th class="num">Fat</th>
+              <th class="num">Carb</th>
+              <th class="num">Sug</th>
+              <th class="num">Prot</th>
+              <th class="num">Na (mg)</th>
+              <th><span class="sr">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="add-bar">
+        <select id="addIngSel" aria-label="Ingredient to add"></select>
+        <input id="addIngGrams" type="number" inputmode="decimal" min="0.1" step="1" value="50" aria-label="Grams to add">
+        <button type="button" class="btn" id="addIngBtn">+ Add ingredient</button>
+      </div>
+      <p class="note">Edit any gram value directly to test swaps or portion tweaks. Browned-butter items keep their full fat and calories while deducting ~15.3% evaporated water from net batch weight (water has 0 kcal).</p>
+      <p class="note">Note on alcohol: calories from spirits, liqueurs and alcohol-based extracts (such as vanilla or almond extract) are counted pre-bake before any evaporation or bake-off, so they overstate the calories of the finished baked product. Values are USDA FoodData Central-style per-100 g approximations and are not a substitute for lab analysis or regulatory labeling.</p>
+    </section>
+
+    <aside class="nf-wrap">
+      <div class="nf" id="nfLabel">
+        <h3>Nutrition Facts</h3>
+        <div class="bar-sm"></div>
+        <div class="nf-sub" id="nfServings"></div>
+        <div class="nf-serv"><span id="nfServLbl">Serving size</span><span id="nfServWt"></span></div>
+        <div class="bar-xl"></div>
+        <div class="nf-cal-row">
+          <div class="nf-cal-lbl"><span id="nfAmtLbl">Amount per serving</span><strong>Calories</strong></div>
+          <div class="nf-cal-val" id="nfCal">0</div>
+        </div>
+        <div class="bar-md"></div>
+        <div class="nf-dv-hdr">% Daily Value*</div>
+        <div class="nf-row"><span class="bold">Total Fat <span id="nfFat">0.0g</span></span><span class="bold" id="nfFatDv">0%</span></div>
+        <div class="nf-row indent"><span>Saturated Fat <span id="nfSat">0.0g</span></span><span class="bold" id="nfSatDv">0%</span></div>
+        <div class="nf-row"><span class="bold">Cholesterol <span id="nfChol">0mg</span></span><span class="bold" id="nfCholDv">0%</span></div>
+        <div class="nf-row"><span class="bold">Sodium <span id="nfSod">0mg</span></span><span class="bold" id="nfSodDv">0%</span></div>
+        <div class="nf-row"><span class="bold">Total Carbohydrate <span id="nfCarb">0.0g</span></span><span class="bold" id="nfCarbDv">0%</span></div>
+        <div class="nf-row indent"><span>Dietary Fiber <span id="nfFib">0.0g</span></span><span class="bold" id="nfFibDv">0%</span></div>
+        <div class="nf-row indent"><span>Total Sugars <span id="nfSug">0.0g</span></span><span></span></div>
+        <div class="nf-row indent2"><span>Includes <span id="nfAddSug">0.0g</span> Added Sugars</span><span class="bold" id="nfAddSugDv">0%</span></div>
+        <div class="nf-row"><span class="bold">Protein <span id="nfProt">0.0g</span></span><span class="bold" id="nfProtDv">0%</span></div>
+        <div class="bar-xl"></div>
+        <div class="nf-foot">* The % Daily Value (DV) tells you how much a nutrient in a serving contributes to a daily diet. 2,000 calories a day is used for general nutrition advice. Values are rounded per-100 g estimates in the style of USDA FoodData Central, not lab analysis.</div>
+      </div>
+      <div class="nf-actions">
+        <button type="button" class="btn" id="copyBtn">Copy summary</button>
+        <button type="button" class="btn" id="printBtn">Print label</button>
+      </div>
+    </aside>
+  </div>
+
+  <details class="card">
+    <summary id="dbSummary">Ingredient nutrition reference table (per 100 g)</summary>
+    <div class="gap"><label class="f" for="dbFilter">Filter ingredients</label><input type="text" id="dbFilter" placeholder="Filter by name or category (e.g., butter, almond, cocoa)..."></div>
+    <div class="scroll gap">
+      <table class="stack" id="dbTable">
+        <thead>
+          <tr>
+            <th>Ingredient</th><th>Category</th><th class="num">kcal</th><th class="num">Fat (g)</th><th class="num">Sat (g)</th>
+            <th class="num">Chol (mg)</th><th class="num">Na (mg)</th><th class="num">Carb (g)</th><th class="num">Fib (g)</th>
+            <th class="num">Sug (g)</th><th class="num">Add Sug</th><th class="num">Prot (g)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/nutrition.js"></script>
+</body>
+</html>

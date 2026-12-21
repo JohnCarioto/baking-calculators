@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preferment Baker's % Calculator</title>
+<meta name="description" content="Unpack levain, poolish or biga builds into Stage 1 preferment and Stage 2 final mix weights while keeping overall hydration exact.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html">Nutrition</a>
+    <a href="protein-blender.html">Protein Blender</a>
+    <a href="cacao.html">Cacao</a>
+    <a href="ddt.html">DDT &amp; Ice</a>
+    <a href="preferment.html" aria-current="page">Preferment</a>
+    <a href="cake-ratio.html">Cake Ratio</a>
+  </nav>
+  <h1>Preferment &amp; Sourdough Baker's %</h1>
+  <p>Unpack levain, poolish, or biga builds into exact Stage 1 preferment and Stage 2 final dough weights while preserving overall hydration.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Total dough mass</div><div class="v" id="dDough">0</div><div class="t" id="dDoughSub"></div></div>
+    <div class="dial"><div class="k">Ripe preferment mass</div><div class="v" id="dPref">0</div><div class="t" id="dPrefSub"></div></div>
+    <div class="dial"><div class="k">Final mix water</div><div class="v" id="dFinalW">0</div><div class="t" id="dFinalWSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap stackcards">
+  <section class="card">
+    <h2>Target overall formula</h2>
+    <label class="f" id="presetLabel">Preferment presets</label>
+    <div class="chips" id="pfPresets" role="group" aria-labelledby="presetLabel"></div>
+    <div class="four">
+      <div><label class="f" for="pfFlour">Total flour (g)</label><input id="pfFlour" type="number" inputmode="decimal" min="1" step="50" value="1000"></div>
+      <div><label class="f" for="pfHyd">Overall hydration (%)</label><input id="pfHyd" type="number" inputmode="decimal" min="0" max="150" step="1" value="72"></div>
+      <div><label class="f" for="pfSalt">Salt (%)</label><input id="pfSalt" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="2.0"></div>
+      <div><label class="f" for="pfYeast">Commercial yeast (%)</label><input id="pfYeast" type="number" inputmode="decimal" min="0" max="5" step="0.1" value="0.0"></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="pfShare">Preferment flour share (% of total flour)</label><input id="pfShare" type="number" inputmode="decimal" min="0" max="150" step="2" value="20"></div>
+      <div><label class="f" for="pfPrefHyd">Preferment hydration (%)</label><input id="pfPrefHyd" type="number" inputmode="decimal" min="0" max="200" step="5" value="100"></div>
+    </div>
+    <p class="note">Formulas: preferment flour = total flour × share%; preferment water = preferment flour × preferment hydration%; remaining flour = total flour − preferment flour; remaining water = total water − preferment water. Negative remaining weights are flagged rather than silently clamped.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Stage 1: Build preferment / levain</h2>
+      <div class="scroll"><table class="stack" id="pfStage1"><thead><tr><th>Ingredient</th><th class="num">Mass (g)</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Stage 2: Final dough mix</h2>
+      <div class="scroll"><table class="stack" id="pfStage2"><thead><tr><th>Ingredient</th><th class="num">Mass (g)</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </div>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/preferment.js"></script>
+</body>
+</html>

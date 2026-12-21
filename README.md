@@ -1,6 +1,6 @@
 # Baking Calculators
 
-Four interactive, engineering-minded baking calculators that run entirely in your browser. No build step, no dependencies, no tracking, nothing is sent anywhere.
+Ten interactive, engineering-minded baking calculators that run entirely in your browser. No build step, no dependencies, no tracking, nothing is sent anywhere.
 
 These are works in progress. If you happen to find mistakes please let me know. I will be updating these as I test various recipes.
 
@@ -10,6 +10,12 @@ These are works in progress. If you happen to find mistakes please let me know. 
 | **Baking Physics Toolkit** (`physics.html`) | (1) Pan-to-pan conversion by volume, with depth-based bake-time guidance and an overflow warning. (2) Reduction tare: the scale weight at which to pull a hot pan when reducing stout, liqueur, banana or apples. (3) High-altitude adjustments for oven temperature, bake time, leaveners, flour, sugar and liquid. |
 | **Fat Phase & Cookie Texture Tuner** (`fat-phase.html`) | How much water softening, melting or browning removes from butter and how much to add back; fat-equivalent versus 1:1 swaps for shortening, oil, coconut oil and ghee; and a rule-of-thumb model of cookie spread, chew, crispness and browning. |
 | **Leavening Calculator** (`leavening.html`) | Baking soda to cancel the acid in your mix (buttermilk, yogurt, brown sugar, molasses, honey, cocoa, cream of tartar, lemon juice, vinegar), then baking powder for the remaining lift, including self-rising flour. Also checks a published recipe's soda against its acids. Every constant is listed with its source on the page. |
+| **Nutrition Calculator** (`nutrition.html`) | Per-serving, per-100 g and whole-batch calories, macros, sugar, sodium and FDA-style %DV from a 99-item USDA FoodData Central-style reference table, wired to the built-in generic formulas plus a custom sandbox mode, finish/optional toggles and browned-butter net-weight loss. |
+| **Flour Protein Blender** (`protein-blender.html`) | Exact two-component blend weights to hit a target flour protein percentage using cornstarch, cake/pastry/AP/bread/whole-wheat/high-gluten flour or vital wheat gluten. |
+| **Chocolate Cacao Rebalancer** (`cacao.html`) | Rebalances chocolate mass and recipe sugar when swapping between 55%, 60%, 70%, 85% and 100% chocolate while locking pure cacao mass and cocoa butter. |
+| **Dough Water Temp & Ice (DDT)** (`ddt.html`) | Computes required mix-water temperature (3× straight dough or 4× with preferment) and latent-heat ice-water splits in °F or °C, with impossible-temperature and yeast-safety warnings. |
+| **Preferment Baker's %** (`preferment.html`) | Unpacks levain, poolish or biga builds into Stage 1 preferment and Stage 2 final mix weights while preserving overall hydration, flagging negative remaining flour or water. |
+| **Cake Ratio Balancer** (`cake-ratio.html`) | Evaluates cake and quick-bread batters against practical sugar-to-flour, egg-to-fat, liquid-to-sugar and 4% baking-powder guidelines, plus true free-water hydration. |
 
 ## Run it locally
 
@@ -61,11 +67,17 @@ baking-calculators altitude --feet 5000 --oven-f 350 --flour-g 250 --powder-g 8 
 baking-calculators fat-phase --butter-g 227 --phase brown --restore-frac 0.72
 baking-calculators leavening --flour-g 250 --acid buttermilk=245 --rise cake
 baking-calculators spoon 6 --kind salt
+baking-calculators nutrition --formula creamed-cookies --mode serving
+baking-calculators protein-blender --mass-g 280 --target-pct 11.9 --low standard-ap --high bread
+baking-calculators cacao --mass-g 200 --from-pct 60 --to-pct 85
+baking-calculators ddt --unit F --ddt 76 --room 70 --flour 68 --friction 15
+baking-calculators preferment --flour-g 1000 --hydration 72 --pref-share 20 --pref-hydration 100
+baking-calculators cake-ratio --style highratio --flour-g 250 --sugar-g 275 --fat-g 125 --eggs-g 150 --liquid-g 200 --powder-g 8
 ```
 
 ## Keeping JS and Python in sync
 
-`public/js/core/` and `python/src/baking_calculators/` must always give identical results. Any change to a formula, constant, preset, clamp, rounding rule or message in one must be made in the other in the same commit. `python/tests/test_js_parity.py` enforces this: it runs the real `public/js/core/*.js` modules under Node and the Python package on the same several thousand test vectors (every calculator, `spoon` and `util`, plus every exported constant) and fails on any difference in values, keys or thrown error messages. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`public/js/core/` and `python/src/baking_calculators/` must always give identical results across all 12 core modules (`util`, `spoon`, `scaler`, `physics`, `fat-phase`/`fat_phase`, `leavening`, `nutrition`, `protein-blender`/`protein_blender`, `cacao`/`cacao_rebalancer`, `ddt`, `preferment`, `cake-ratio`/`cake_ratio`). Any change to a formula, constant, preset, clamp, rounding rule or message in one must be made in the other in the same commit. `python/tests/test_js_parity.py` enforces this: it runs the real `public/js/core/*.js` modules under Node and the Python package on the same several thousand test vectors (all 10 calculators, `spoon` and `util`, plus every exported constant) and fails on any difference in values, keys or thrown error messages. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 python3 -m pytest python/tests               # Python unit tests + JS/Python parity (needs Node)

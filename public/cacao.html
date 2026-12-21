@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chocolate Cacao Rebalancer</title>
+<meta name="description" content="Swap between 55%, 60%, 70%, 85% and 100% chocolate while keeping cocoa solids, cocoa butter and sugar balanced.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+    <a href="nutrition.html">Nutrition</a>
+    <a href="protein-blender.html">Protein Blender</a>
+    <a href="cacao.html" aria-current="page">Cacao</a>
+    <a href="ddt.html">DDT &amp; Ice</a>
+    <a href="preferment.html">Preferment</a>
+    <a href="cake-ratio.html">Cake Ratio</a>
+  </nav>
+  <h1>Chocolate Cacao Rebalancer</h1>
+  <p>Swap between 55%, 60%, 70%, 85%, and 100% chocolate while keeping cocoa solids, cocoa butter, and sugar in mass balance.</p>
+  <div class="read">
+    <div class="dial"><div class="k" id="kUse">Use chocolate</div><div class="v" id="dUse">0</div><div class="t" id="dUseSub"></div></div>
+    <div class="dial"><div class="k">Sugar adjustment</div><div class="v" id="dSug">0</div><div class="t" id="dSugSub"></div></div>
+    <div class="dial"><div class="k">Cocoa butter balance</div><div class="v" id="dFat">0</div><div class="t" id="dFatSub"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="card">
+    <h2>Chocolate percentage swap inputs</h2>
+    <div class="three">
+      <div><label class="f" for="chMass">Recipe chocolate mass (g)</label><input id="chMass" type="number" inputmode="decimal" min="1" step="5" value="200"></div>
+      <div><label class="f" for="chFrom">Recipe calls for (% cacao)</label><input id="chFrom" type="number" inputmode="decimal" min="30" max="100" step="5" value="60"></div>
+      <div><label class="f" for="chTo">You have on hand (% cacao)</label><input id="chTo" type="number" inputmode="decimal" min="30" max="100" step="5" value="85"></div>
+    </div>
+    <label class="f" id="presetLabel">Common swaps</label>
+    <div class="chips" id="chPresets" role="group" aria-labelledby="presetLabel"></div>
+    <div class="scroll gap">
+      <table class="stack" id="chTable">
+        <thead><tr><th>Component</th><th class="num" id="thOrig">Original</th><th class="num" id="thNew">Rebalanced</th><th class="num">Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="chNote"></p>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/cacao.js"></script>
+</body>
+</html>

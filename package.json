@@ -1,7 +1,7 @@
 {
   "name": "baking-calculators",
   "version": "1.0.0",
-  "description": "Interactive engineering-grade baking calculators: baker's percentage scaler, baking physics, fat phase tuner and leavening estimator.",
+  "description": "Interactive engineering-grade baking calculators: baker's percentage scaler, baking physics, fat phase tuner, leavening estimator, nutrition, flour protein blender, cacao rebalancer, dough water temperature, preferment and cake ratio calculators.",
   "type": "module",
   "private": true,
   "license": "Apache-2.0",

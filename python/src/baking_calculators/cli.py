@@ -10,6 +10,9 @@ from pathlib import Path
 import sys
 from typing import Any, Sequence
 
+from .cacao_rebalancer import CACAO_PRESETS, rebalance_cacao
+from .cake_ratio import CAKE_STYLES, FAT_TYPES, evaluate_cake_ratio
+from .ddt import DEFAULT_INPUTS, calculate_ddt
 from .fat_phase import (
     BUTTER_TYPES,
     FLOUR_PROFILES,
@@ -19,6 +22,13 @@ from .fat_phase import (
     predict_texture,
 )
 from .leavening import ACID_NV, ACID_ROWS, RISE_LEVELS, analyze_mix
+from .nutrition import (
+    EXAMPLE_NUTRITION_FORMULAS,
+    INGREDIENTS,
+    VIEW_MODES,
+    compute_nutrition,
+    nutrition_summary_text,
+)
 from .physics import (
     PANS,
     REDUCTION_PRESETS,
@@ -28,6 +38,8 @@ from .physics import (
     pan_conversion,
     reduction,
 )
+from .preferment import PREFERMENT_PRESETS, calculate_preferment
+from .protein_blender import FLOURS, blend_flour
 from .scaler import (
     EXAMPLE_FORMULAS,
     base_flour,
@@ -38,7 +50,7 @@ from .scaler import (
     scale_formula,
 )
 from .spoon import GRAMS_PER_TSP, approx_spoon, spoon_eighths
-from .util import fmt_grams, fmt_mass, js_to_fixed
+from .util import fmt_grams, fmt_mass, js_round, js_to_fixed
 
 
 def _finite_float(text: str) -> float:
@@ -407,6 +419,271 @@ def _cmd_spoon(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_nutrition_items(raw_items: Sequence[str] | None) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for raw in raw_items or []:
+        if "=" not in raw:
+            raise ValueError(f"Invalid --item entry '{raw}'; expected KEY=GRAMS[:TAG]")
+        key, rest = raw.split("=", 1)
+        key = key.strip()
+        if ":" in rest:
+            grams_str, tag = rest.split(":", 1)
+            tag = tag.strip()
+        else:
+            grams_str, tag = rest, ""
+        try:
+            grams = float(grams_str.strip())
+        except ValueError as exc:
+            raise ValueError(f"Invalid gram value in --item '{raw}'") from exc
+        if not math.isfinite(grams):
+            raise ValueError(f"Invalid gram value in --item '{raw}'")
+        out.append({"key": key, "grams": grams, "tag": tag})
+    return out
+
+
+def _cmd_nutrition(args: argparse.Namespace) -> int:
+    if args.list_ingredients:
+        if args.json:
+            _print_json(INGREDIENTS)
+            return 0
+        for key, d in INGREDIENTS.items():
+            print(f"{key:22s}  {d['name']:42s}  {d['kcal']:>4g} kcal/100g  ({d['category']})")
+        return 0
+
+    if args.list_formulas:
+        if args.json:
+            _print_json(EXAMPLE_NUTRITION_FORMULAS)
+            return 0
+        for f in EXAMPLE_NUTRITION_FORMULAS:
+            print(f"{f['id']:22s}  {f['name']} ({f['servings']} {f['unit']}s)")
+        return 0
+
+    name = "Custom Formula"
+    unit = "serving"
+    items: list[dict[str, Any]] = []
+    servings = args.servings
+
+    if args.formula:
+        hit = next((f for f in EXAMPLE_NUTRITION_FORMULAS if f["id"] == args.formula), None)
+        if not hit:
+            raise ValueError(f"Unknown formula id: {args.formula}")
+        name = hit["name"]
+        unit = hit["unit"]
+        items.extend(hit["items"])
+        if servings is None:
+            servings = hit["servings"]
+
+    if args.item:
+        items.extend(_parse_nutrition_items(args.item))
+
+    if not items:
+        raise ValueError("Specify --formula ID or at least one --item KEY=GRAMS[:TAG] (or --list-ingredients / --list-formulas)")
+
+    if servings is None:
+        servings = 1
+
+    result = compute_nutrition(
+        items,
+        {
+            "multiplier": args.multiplier,
+            "servings": servings,
+            "viewMode": args.mode,
+            "includeFinish": args.include_finish,
+            "includeOptional": args.include_optional,
+        },
+    )
+    if args.json:
+        _print_json(result)
+        return 0
+
+    print(nutrition_summary_text(name, unit, result))
+    dv = result["dailyValues"]
+    mc = result["macroCalories"]
+    print(
+        f"%DV: Fat {dv['fat']}% | Sat {dv['sat']}% | Chol {dv['chol']}% | Na {dv['sod']}% | "
+        f"Carb {dv['carb']}% | Fiber {dv['fib']}% | Added Sug {dv['addSug']}% | Prot {dv['prot']}%"
+    )
+    print(f"Macro kcal split: Fat {mc['fatPct']}% | Carb {mc['carbPct']}% | Prot {mc['protPct']}%")
+    for w in result["warnings"]:
+        print(f"Warning: {w}")
+    return 0
+
+
+def _cmd_protein_blender(args: argparse.Namespace) -> int:
+    if args.list_flours:
+        if args.json:
+            _print_json(FLOURS)
+            return 0
+        for f in FLOURS:
+            print(f"{f['id']:20s}  {f['name']}")
+        return 0
+
+    result = blend_flour(
+        {
+            "totalMassG": args.mass_g,
+            "targetProteinPct": args.target_pct,
+            "lowId": args.low,
+            "highId": args.high,
+        }
+    )
+    if not result["ok"]:
+        raise ValueError(result["error"])
+    if args.json:
+        _print_json(result)
+        return 0
+
+    print(
+        f"Target: {js_to_fixed(result['targetProteinPct'], 1)}% protein "
+        f"(total {js_to_fixed(result['totalMassG'], 0)} g)"
+    )
+    print(
+        f"Low:    {result['low']['name']:42s} {js_to_fixed(result['lowMassG'], 1):>8s} g "
+        f"({js_to_fixed(result['lowPct'], 1)}%)"
+    )
+    print(
+        f"High:   {result['high']['name']:42s} {js_to_fixed(result['highMassG'], 1):>8s} g "
+        f"({js_to_fixed(result['highPct'], 1)}%)"
+    )
+    print(f"Note:   {result['note']}")
+    for w in result["warnings"]:
+        print(f"Warning: {w}")
+    return 0
+
+
+def _cmd_cacao(args: argparse.Namespace) -> int:
+    if args.list_presets:
+        if args.json:
+            _print_json(CACAO_PRESETS)
+            return 0
+        for p in CACAO_PRESETS:
+            print(f"{p['id']:12s}  {p['label']}")
+        return 0
+
+    result = rebalance_cacao({"massG": args.mass_g, "fromPct": args.from_pct, "toPct": args.to_pct})
+    if args.json:
+        _print_json(result)
+        return 0
+
+    sign = "+" if result["sugarDeltaG"] >= 0 else ""
+    print(f"Original:     {js_to_fixed(result['massG'], 0)} g at {js_to_fixed(result['fromPct'], 0)}% cacao")
+    print(f"Use instead:  {js_to_fixed(result['newChocolateG'], 0)} g at {js_to_fixed(result['toPct'], 0)}% cacao")
+    print(f"Sugar adjust: {sign}{js_to_fixed(result['sugarDeltaG'], 0)} g")
+    print(
+        f"Pure cacao:   {js_to_fixed(result['targetCacaoG'], 1)} g "
+        f"({js_to_fixed(result['cocoaButterG'], 1)} g cocoa butter, {js_to_fixed(result['nonfatSolidsG'], 1)} g solids)"
+    )
+    for w in result["warnings"]:
+        print(f"Warning: {w}")
+    return 0
+
+
+def _cmd_ddt(args: argparse.Namespace) -> int:
+    unit = args.unit
+    defaults = DEFAULT_INPUTS[unit]
+    use_pref = args.use_preferment or (args.preferment is not None)
+    payload: dict[str, Any] = {
+        "unit": unit,
+        "ddt": defaults["ddt"] if args.ddt is None else args.ddt,
+        "room": defaults["room"] if args.room is None else args.room,
+        "flour": defaults["flour"] if args.flour is None else args.flour,
+        "friction": defaults["friction"] if args.friction is None else args.friction,
+        "usePreferment": use_pref,
+        "preferment": defaults["preferment"] if args.preferment is None else args.preferment,
+        "waterG": defaults["waterG"] if args.water_g is None else args.water_g,
+        "tap": defaults["tap"] if args.tap is None else args.tap,
+    }
+    result = calculate_ddt(payload)
+    if args.json:
+        _print_json(result)
+        return 0
+
+    alt = f"{js_to_fixed(result['requiredWaterC'], 1)}\u00b0C" if unit == "F" else f"{js_to_fixed(result['requiredWaterF'], 1)}\u00b0F"
+    print(f"Required mix water: {js_to_fixed(result['requiredWater'], 1)}\u00b0{unit} ({alt}) [{result['factor']}\u00d7 factor]")
+    print(f"Status:             {result['statusText']}")
+    if result["iceStatus"] == "use_ice":
+        print(
+            f"Ice-water split:    {js_round(result['iceG'])} g ice + {js_round(result['tapWaterG'])} g tap water "
+            f"(total {js_to_fixed(result['waterG'], 0)} g)"
+        )
+    elif result["iceStatus"] == "no_ice":
+        print("Ice-water split:    No ice needed")
+    else:
+        print(f"Ice-water split:    Unavailable ({result['iceStatus']})")
+    for w in result["warnings"]:
+        print(f"Warning: {w}")
+    return 0
+
+
+def _cmd_preferment(args: argparse.Namespace) -> int:
+    if args.list_presets:
+        if args.json:
+            _print_json(PREFERMENT_PRESETS)
+            return 0
+        for p in PREFERMENT_PRESETS:
+            print(f"{p['id']:16s}  {p['label']}")
+        return 0
+
+    result = calculate_preferment(
+        {
+            "totalFlourG": args.flour_g,
+            "overallHydrationPct": args.hydration,
+            "saltPct": args.salt_pct,
+            "yeastPct": args.yeast_pct,
+            "prefermentFlourPct": args.pref_share,
+            "prefermentHydrationPct": args.pref_hydration,
+        }
+    )
+    if args.json:
+        _print_json(result)
+        return 0
+
+    print(f"Total dough:     {js_round(result['totalDoughG'])} g (100% F, {result['overallHydrationPct']}% W, {result['saltPct']}% salt)")
+    print(
+        f"Stage 1 (pref):  {js_to_fixed(result['prefermentFlourG'], 0)} g flour + "
+        f"{js_to_fixed(result['prefermentWaterG'], 0)} g water = {js_to_fixed(result['prefermentTotalG'], 0)} g "
+        f"(seed starter ~{js_to_fixed(result['seedStarterG'], 0)} g)"
+    )
+    print(
+        f"Stage 2 (final): {js_to_fixed(result['remainingFlourG'], 0)} g flour + "
+        f"{js_to_fixed(result['remainingWaterG'], 0)} g water + {js_to_fixed(result['prefermentTotalG'], 0)} g preferment + "
+        f"{js_to_fixed(result['totalSaltG'], 1)} g salt"
+        + (f" + {js_to_fixed(result['totalYeastG'], 1)} g yeast" if result["totalYeastG"] > 0 else "")
+    )
+    for w in result["warnings"]:
+        print(f"Warning: {w}")
+    return 0
+
+
+def _cmd_cake_ratio(args: argparse.Namespace) -> int:
+    result = evaluate_cake_ratio(
+        {
+            "style": args.style,
+            "flourG": args.flour_g,
+            "sugarG": args.sugar_g,
+            "fatG": args.fat_g,
+            "eggsG": args.eggs_g,
+            "liquidG": args.liquid_g,
+            "bakingPowderG": args.powder_g,
+            "fatType": args.fat_type,
+        }
+    )
+    if args.json:
+        _print_json(result)
+        return 0
+
+    print(f"Style:      {result['style']['label']} ({result['fatType']['label']})")
+    print(f"Score:      {result['passCount']} / {result['totalChecks']}")
+    print(
+        f"Hydration:  {js_to_fixed(result['trueHydrationPct'], 0)}% "
+        f"({js_round(result['totalFreeLiquidG'])} g free water) | Sugar {js_to_fixed(result['sugarPct'], 0)}% | "
+        f"Fat {js_to_fixed(result['fatPct'], 0)}% | BP {js_to_fixed(result['bakingPowderPct'], 2)}%"
+    )
+    for c in result["checks"]:
+        badge = "PASS" if c["ok"] else "FLAG"
+        print(f"  [{badge}] {c['name']}: {c['val']} -- {c['msg']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argparse parser for baking-calculators."""
     parser = argparse.ArgumentParser(
@@ -515,6 +792,78 @@ def build_parser() -> argparse.ArgumentParser:
     p_spoon.add_argument("--kind", default=None, help="Ingredient kind (e.g. salt, soda, powder, yeast).")
     p_spoon.add_argument("--eighths", action="store_true", help="Treat input as teaspoons and format in eighth-tsp steps.")
     p_spoon.set_defaults(func=_cmd_spoon)
+
+    # nutrition
+    p_nut = sub.add_parser("nutrition", help="Estimate recipe nutrition, FDA %DV, and macro splits.")
+    p_nut.add_argument("--json", **json_flag)
+    p_nut.add_argument("--list-ingredients", action="store_true", help="List available ingredient keys.")
+    p_nut.add_argument("--list-formulas", action="store_true", help="List built-in example formulas.")
+    p_nut.add_argument("--formula", metavar="ID", help="Built-in example formula id.")
+    p_nut.add_argument("--item", action="append", metavar="KEY=GRAMS[:TAG]", help="Ingredient entry (repeatable; optional tag bb/finish/optional).")
+    p_nut.add_argument("--multiplier", type=_finite_float, default=1.0, metavar="X", help="Batch multiplier (default 1).")
+    p_nut.add_argument("--servings", type=_finite_float, default=None, metavar="N", help="Servings per batch.")
+    p_nut.add_argument("--mode", choices=VIEW_MODES, default="serving", help="Display mode (default serving).")
+    p_nut.add_argument("--include-finish", action=argparse.BooleanOptionalAction, default=True, help="Include finish items (default true).")
+    p_nut.add_argument("--include-optional", action=argparse.BooleanOptionalAction, default=False, help="Include optional items (default false).")
+    p_nut.set_defaults(func=_cmd_nutrition)
+
+    # protein-blender
+    p_pb = sub.add_parser("protein-blender", help="Blend two flours to reach a target protein percentage.")
+    p_pb.add_argument("--json", **json_flag)
+    p_pb.add_argument("--list-flours", action="store_true", help="List available flour ids.")
+    p_pb.add_argument("--mass-g", type=_finite_float, default=280.0, metavar="G", help="Total flour mass in g (default 280).")
+    p_pb.add_argument("--target-pct", type=_finite_float, default=11.9, metavar="PCT", help="Target protein percentage (default 11.9).")
+    p_pb.add_argument("--low", default="standard-ap", metavar="ID", help="Lower-protein flour id (default standard-ap).")
+    p_pb.add_argument("--high", default="bread", metavar="ID", help="Higher-protein flour id (default bread).")
+    p_pb.set_defaults(func=_cmd_protein_blender)
+
+    # cacao
+    p_cac = sub.add_parser("cacao", help="Rebalance chocolate weight and sugar when swapping cacao percentages.")
+    p_cac.add_argument("--json", **json_flag)
+    p_cac.add_argument("--list-presets", action="store_true", help="List common cacao swap presets.")
+    p_cac.add_argument("--mass-g", type=_finite_float, default=200.0, metavar="G", help="Recipe chocolate mass in g (default 200).")
+    p_cac.add_argument("--from-pct", type=_finite_float, default=60.0, metavar="PCT", help="Original chocolate cacao %% (default 60).")
+    p_cac.add_argument("--to-pct", type=_finite_float, default=85.0, metavar="PCT", help="Target chocolate cacao %% (default 85).")
+    p_cac.set_defaults(func=_cmd_cacao)
+
+    # ddt
+    p_ddt = sub.add_parser("ddt", help="Desired dough temperature (DDT) water temperature and ice split.")
+    p_ddt.add_argument("--json", **json_flag)
+    p_ddt.add_argument("--unit", choices=["F", "C"], default="F", help="Temperature unit F or C (default F).")
+    p_ddt.add_argument("--ddt", type=_finite_float, default=None, metavar="T", help="Desired dough temperature.")
+    p_ddt.add_argument("--room", type=_finite_float, default=None, metavar="T", help="Room temperature.")
+    p_ddt.add_argument("--flour", type=_finite_float, default=None, metavar="T", help="Flour temperature.")
+    p_ddt.add_argument("--friction", type=_finite_float, default=None, metavar="T", help="Mixer friction factor.")
+    p_ddt.add_argument("--use-preferment", action="store_true", help="Use 4-factor formula with preferment.")
+    p_ddt.add_argument("--preferment", type=_finite_float, default=None, metavar="T", help="Preferment temperature (enables 4-factor mode).")
+    p_ddt.add_argument("--water-g", type=_finite_float, default=None, metavar="G", help="Total mix water mass in g (default 350).")
+    p_ddt.add_argument("--tap", type=_finite_float, default=None, metavar="T", help="Cold tap water temperature.")
+    p_ddt.set_defaults(func=_cmd_ddt)
+
+    # preferment
+    p_pref = sub.add_parser("preferment", help="Unpack preferment (levain/poolish/biga) and final mix weights.")
+    p_pref.add_argument("--json", **json_flag)
+    p_pref.add_argument("--list-presets", action="store_true", help="List preferment presets.")
+    p_pref.add_argument("--flour-g", type=_finite_float, default=1000.0, metavar="G", help="Total flour mass in g (default 1000).")
+    p_pref.add_argument("--hydration", type=_finite_float, default=72.0, metavar="PCT", help="Overall hydration %% (default 72).")
+    p_pref.add_argument("--salt-pct", type=_finite_float, default=2.0, metavar="PCT", help="Salt %% of total flour (default 2.0).")
+    p_pref.add_argument("--yeast-pct", type=_finite_float, default=0.0, metavar="PCT", help="Commercial yeast %% of total flour (default 0.0).")
+    p_pref.add_argument("--pref-share", type=_finite_float, default=20.0, metavar="PCT", help="Preferment flour share %% (default 20).")
+    p_pref.add_argument("--pref-hydration", type=_finite_float, default=100.0, metavar="PCT", help="Preferment hydration %% (default 100).")
+    p_pref.set_defaults(func=_cmd_preferment)
+
+    # cake-ratio
+    p_cake = sub.add_parser("cake-ratio", help="Audit cake and quick-bread batter ratios against practical guidelines.")
+    p_cake.add_argument("--json", **json_flag)
+    p_cake.add_argument("--style", choices=list(CAKE_STYLES.keys()), default="highratio", help="Cake style (default highratio).")
+    p_cake.add_argument("--flour-g", type=_finite_float, default=250.0, metavar="G", help="Flour mass in g (default 250).")
+    p_cake.add_argument("--sugar-g", type=_finite_float, default=275.0, metavar="G", help="Sugar mass in g (default 275).")
+    p_cake.add_argument("--fat-g", type=_finite_float, default=125.0, metavar="G", help="Fat mass in g (default 125).")
+    p_cake.add_argument("--eggs-g", type=_finite_float, default=150.0, metavar="G", help="Whole eggs mass in g (default 150).")
+    p_cake.add_argument("--liquid-g", type=_finite_float, default=200.0, metavar="G", help="Added liquid mass in g (default 200).")
+    p_cake.add_argument("--powder-g", type=_finite_float, default=8.0, metavar="G", help="Baking powder mass in g (default 8.0).")
+    p_cake.add_argument("--fat-type", choices=list(FAT_TYPES.keys()), default="butter", help="Fat type (default butter).")
+    p_cake.set_defaults(func=_cmd_cake_ratio)
 
     return parser
 
