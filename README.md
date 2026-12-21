@@ -1,0 +1,66 @@
+# Baking Calculators
+
+Four interactive, engineering-minded baking calculators that run entirely in your browser. No build step, no dependencies, no tracking, nothing is sent anywhere.
+
+| Calculator | What it computes |
+| --- | --- |
+| **Baker's % Scaler** (`scaler.html`) | Scales a formula by flour weight, target portion count or batch multiplier. Shows baker's percentages, spoon guides, net dough mass, portion yield, and browned-butter steam loss (~15.3% of the butter's mass). Finishes and optional add-ins scale with the batch but stay out of the yield. Ships with four example formulas and an editor for your own. |
+| **Baking Physics Toolkit** (`physics.html`) | (1) Pan-to-pan conversion by volume, with depth-based bake-time guidance and an overflow warning. (2) Reduction tare: the scale weight at which to pull a hot pan when reducing stout, liqueur, banana or apples. (3) High-altitude adjustments for oven temperature, bake time, leaveners, flour, sugar and liquid. |
+| **Fat Phase & Cookie Texture Tuner** (`fat-phase.html`) | How much water softening, melting or browning removes from butter and how much to add back; fat-equivalent versus 1:1 swaps for shortening, oil, coconut oil and ghee; and a rule-of-thumb model of cookie spread, chew, crispness and browning. |
+| **Leavening Calculator** (`leavening.html`) | Baking soda to cancel the acid in your mix (buttermilk, yogurt, brown sugar, molasses, honey, cocoa, cream of tartar, lemon juice, vinegar), then baking powder for the remaining lift, including self-rising flour. Also checks a published recipe's soda against its acids. Every constant is listed with its source on the page. |
+
+## Run it locally
+
+```bash
+npm start            # serves public/ at http://127.0.0.1:8080
+```
+
+Or open `public/index.html` through any static file server. (Opening the files directly with `file://` will not work, because browsers block ES modules there.)
+
+## Tests
+
+```bash
+npm test             # unit tests for all calculation code (Node 22+ built-in test runner)
+npm run test:e2e     # headless Chrome checks of every page; skipped if Chrome is missing
+npm run check        # both
+```
+
+- The calculation code lives in `public/js/core/` as plain functions with no DOM access, so it is tested directly. The page code in `public/js/ui/` only reads inputs and renders results.
+- `reference/leavening.py` is a second, readable Python implementation of the leavening method. `tests/leavening-parity.test.mjs` runs both on 200 generated cases and requires matching numbers, which catches drift between them (the hand-computed values in `tests/leavening.test.mjs` check the formulas themselves).
+- The end-to-end tests load each page with the real Content-Security-Policy and fail on any console error, CSP violation, broken link, external request, `NaN`/`undefined` in the output, or unescaped HTML. They also feed zero, negative, blank, non-numeric and huge values into the scaler, altitude, pan, fat-phase and leavening inputs.
+
+## Deploy to Cloudflare Pages
+
+The site is plain static files in `public/`.
+
+- **Dashboard:** create a Pages project from this repository, leave the build command empty, and set the output directory to `public`.
+- **CLI:**
+
+  ```bash
+  npx wrangler pages deploy public --project-name baking-calculators
+  ```
+
+`public/_headers` adds a strict Content-Security-Policy (same-origin scripts and styles only) and a few other security headers. Any other static host works too; reproduce those headers if it supports them.
+
+## How the numbers are chosen
+
+These are rules of thumb for baking, not laboratory results. Weigh ingredients, change one thing at a time and taste the result.
+
+- **High altitude** follows [King Arthur's high-altitude guide](https://www.kingarthurbaking.com/learn/resources/high-altitude-baking) (leavener chart interpolated between its rows; temperature, sugar, liquid and flour rules). By default only baking powder is reduced and baking soda is kept to neutralize the recipe's acid; a toggle applies the chart to both.
+- **Leavening** uses neutralizing values, gas yields and spoon weights documented on the page and in `reference/leavening.py`. Natural cocoa and molasses are the least certain inputs.
+- **Pan volumes and the cookie texture model** are approximations. The texture scores compare variations of one recipe and have not been validated against measurements.
+
+## Layout
+
+```
+public/            the deployable site (HTML, css/, js/core, js/ui, _headers)
+reference/         second Python leavening implementation
+scripts/serve.mjs  dependency-free static server used by npm start and the tests
+tests/             unit tests, parity test, and tests/e2e headless-browser tests
+```
+
+## License & Attribution
+
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 John Carioto.
+
+Attribution is required. If you redistribute this software, in source or binary form, with or without changes, you must keep the [NOTICE](NOTICE) file (or include its attribution text in your own NOTICE file, or in documentation or a display that ships with your work), as Section 4(d) of the license requires. Modified files must also carry a notice that you changed them (Section 4(b)).

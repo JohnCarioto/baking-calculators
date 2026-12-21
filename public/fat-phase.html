@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fat Phase & Cookie Texture Tuner</title>
+<meta name="description" content="Browned-butter water loss, water restoration, fat-equivalent swaps and a directional cookie texture model.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html" aria-current="page">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+  </nav>
+  <h1>Fat Phase &amp; Cookie Texture Tuner</h1>
+  <p>Work out how much water browning or melting removes from butter and how much to add back, swap butter for 100%-fat alternatives without inflating the total fat, and compare cookie variations with a rule-of-thumb texture model.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Water to add back</div><div class="v" id="dAddWater"></div><div class="t" id="dWaterSub"></div></div>
+    <div class="dial"><div class="k">Total pure fat</div><div class="v" id="dPureFat"></div><div class="t" id="dFatDelta"></div></div>
+    <div class="dial"><div class="k">Cooling checkpoint</div><div class="v small-text" id="dCool"></div><div class="t" id="dChill"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section class="card">
+    <h2>1. Butter phase &amp; water restoration</h2>
+    <div class="two">
+      <div><label class="f" for="butterG">Butter in the recipe (g)</label><input id="butterG" type="number" inputmode="decimal" min="0" step="1" value="227"></div>
+      <div><label class="f" for="butterType">Butter type</label><select id="butterType"></select></div>
+    </div>
+    <label class="f" id="phaseLabel">Thermal phase</label>
+    <div class="chips" id="phaseChips" role="group" aria-labelledby="phaseLabel"></div>
+    <div id="phaseDesc" class="note"></div>
+
+    <label class="f" id="restoreLabel">Water to restore</label>
+    <div class="chips" id="restoreChips" role="group" aria-labelledby="restoreLabel"></div>
+    <p class="note" id="restoreNote"></p>
+
+    <h2 class="gap">2. Fat swap / hybrid blend</h2>
+    <p class="note">Butter is about 81% fat; oils, shortening and ghee are about 100% fat. Fat-equivalent swapping avoids adding 19–24% extra fat by accident.</p>
+    <div class="two">
+      <div><label class="f" for="swapType">Secondary fat (100% fat, no water)</label><select id="swapType"></select></div>
+      <div><label class="f" for="swapPct">Butter replaced (%)</label><input id="swapPct" type="number" inputmode="decimal" min="0" max="100" step="5" value="0"></div>
+    </div>
+    <label class="f" id="swapModeLabel">Swap mode</label>
+    <div class="chips" id="swapModeChips" role="group" aria-labelledby="swapModeLabel">
+      <button type="button" data-m="fatEq" aria-pressed="true">Fat-equivalent (keeps fat constant)</button>
+      <button type="button" data-m="mass1to1" aria-pressed="false">1:1 gram swap (adds fat)</button>
+    </div>
+    <div id="swapOut" class="note"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Cookie texture predictor</h2>
+    <p class="note">A rule-of-thumb model for comparing variations of one cookie recipe. The scores show direction, not measured results.</p>
+    <div class="two">
+      <div><label class="f" for="brownPct">Brown sugar share of total sugar: <b id="brownLbl">60%</b></label><input id="brownPct" type="range" min="0" max="100" step="5" value="60"></div>
+      <div><label class="f" for="ovenF">Oven temperature</label><select id="ovenF"></select></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="chillM">Dough chill time</label><select id="chillM"></select></div>
+      <div><label class="f" for="flourMix">Flour protein</label><select id="flourMix"></select></div>
+    </div>
+    <div class="meters">
+      <div class="meter"><div class="mlab"><span>Spread (thinness)</span><b id="mSpread"></b></div><div class="track"><div class="fill gold" id="bSpread"></div></div></div>
+      <div class="meter"><div class="mlab"><span>Interior chew</span><b id="mChew"></b></div><div class="track"><div class="fill" id="bChew"></div></div></div>
+      <div class="meter"><div class="mlab"><span>Edge crispness</span><b id="mCrisp"></b></div><div class="track"><div class="fill mint" id="bCrisp"></div></div></div>
+      <div class="meter"><div class="mlab"><span>Maillard browning &amp; aroma</span><b id="mBrown"></b></div><div class="track"><div class="fill sage" id="bBrown"></div></div></div>
+    </div>
+    <div id="verdict" class="verdict"></div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/fat-phase.js"></script>
+</body>
+</html>

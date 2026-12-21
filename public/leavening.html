@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leavening Calculator</title>
+<meta name="description" content="How much baking soda and baking powder a mix needs, from the acid in the recipe and the rise you want.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html" aria-current="page">Leavening</a>
+  </nav>
+  <h1>Leavening calculator</h1>
+  <p>Baking soda to cancel the acid in your mix, baking powder for whatever lift is left. All weights in grams.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Baking soda</div><div class="v" id="soda"></div><div class="t" id="sodaTsp"></div></div>
+    <div class="dial"><div class="k">Baking powder</div><div class="v" id="powder"></div><div class="t" id="powderTsp"></div></div>
+  </div>
+  <div class="gas">
+    <div class="lab" id="gasLab">Lift, in grams of baking powder's worth of gas</div>
+    <div class="bar" id="bar" role="img" aria-label="Lift sources compared with the rise target"><span class="s" id="barS"></span><span class="r" id="barR"></span><span class="p" id="barP"></span><div class="mark" id="mark"></div></div>
+    <div class="keys"><span><i class="k-soda"></i>from soda + acid</span><span><i class="k-sr"></i>in self-rising flour</span><span><i class="k-pow"></i>baking powder</span><span><i class="k-mark"></i>your rise target</span></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section class="card">
+    <h2>Your mix</h2>
+    <div class="two">
+      <div><label class="f" for="flour">Flour (g)</label><input id="flour" type="number" inputmode="decimal" min="0" step="1"></div>
+      <div><label class="f" for="flourType">Type</label><select id="flourType"><option value="ap">All-purpose</option><option value="bread">Bread</option><option value="cake">Cake or pastry</option><option value="ww">Whole wheat</option><option value="sr">Self-rising</option></select></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="cocoa">Cocoa (g)</label><input id="cocoa" type="number" inputmode="decimal" min="0" step="1"></div>
+      <div><label class="f" for="cocoaType">Cocoa type</label><select id="cocoaType"><option value="natural cocoa">Natural</option><option value="dutch cocoa">Dutch-process or black</option></select></div>
+    </div>
+    <p class="note">Acidic ingredients, in grams. Leave blank what you don't use.</p>
+    <div id="acids"></div>
+    <p class="note">Load an example:</p>
+    <div class="ex" id="examples"></div>
+  </section>
+
+  <section class="card">
+    <h2>Rise and browning</h2>
+    <label class="f" id="riseLabel">Rise level</label>
+    <div class="chips" id="rises" role="group" aria-labelledby="riseLabel"></div>
+    <label class="f" for="rise">Baking powder's worth of gas per 100 g flour</label>
+    <input id="rise" type="number" inputmode="decimal" min="0" step="0.1">
+    <label class="f gap" for="extra">Extra soda for browning and spread (g per 100 g flour)</label>
+    <input id="extra" type="number" inputmode="decimal" min="0" step="0.1">
+    <p class="note">Leave at 0 for a balanced batter. Drop cookies often use 0.5 to 1.5 on purpose; past that, expect a soapy taste.</p>
+
+    <h2 class="gap">Check a published recipe</h2>
+    <div class="two">
+      <div><label class="f" for="pubSoda">Its soda (g)</label><input id="pubSoda" type="number" inputmode="decimal" min="0" step="0.1"></div>
+      <div><label class="f" for="pubPowder">Its powder (g)</label><input id="pubPowder" type="number" inputmode="decimal" min="0" step="0.1"></div>
+    </div>
+    <div class="calc" id="pubOut"></div>
+  </section>
+
+  <section class="card calc">
+    <h2>How it got there</h2>
+    <div class="scroll"><table class="stack" id="acidTable"><thead><tr><th>Ingredient</th><th class="num">Grams</th><th class="num">Soda it cancels (g)</th></tr></thead><tbody></tbody></table></div>
+    <div id="steps"></div>
+    <div id="ranges"></div>
+  </section>
+</div></main>
+
+<section class="band"><div class="wrap card">
+  <h2>Assumptions and sources</h2>
+  <p>Each value is grams of baking soda that 100 g of the ingredient can neutralize. Where chemistry and a kitchen rule both exist, they agree within about 20%. Natural cocoa and molasses are the least certain values, so treat cocoa-heavy and molasses-heavy results as estimates.</p>
+  <div class="scroll"><table class="stack" id="nvTable"><thead><tr><th>Ingredient</th><th class="num">Soda per 100 g</th><th>Basis</th></tr></thead><tbody></tbody></table></div>
+  <details><summary>Other assumptions</summary>
+    <ul>
+      <li>1 tsp baking soda = 4.6 g and 1 tsp baking powder = 4.0 g. Arm &amp; Hammer's label works out to 4.8 g for soda, so spoon measures are about ±5%.</li>
+      <li>1 g of soda that reacts with acid makes 0.52 g of CO<sub>2</sub>. Double-acting powder makes about 0.14 g per g. So 1 g of reacted soda lifts like 3.7 g of powder, which matches the common rule that ¼ tsp soda replaces 1 tsp powder.</li>
+      <li>Soda left over with no acid to react breaks down in the oven's heat and gives off some CO<sub>2</sub> late in the bake (about half as much per gram as reacted soda). The calculator doesn't count that as lift, so it understates the rise of soda-heavy cookies.</li>
+      <li>Baking powder carries its own acid, so it doesn't use up the recipe's acid.</li>
+      <li>Self-rising flour holds about 4.8 g baking powder per 100 g (King Arthur's 1½ tsp, 6 g, per 120 g cup; the 6 g is part of the finished flour's weight).</li>
+      <li>Brown sugar acid comes only from its molasses: about 3.5% in light and 6.5% in dark store-bought US brown sugar. That is very little acid, which is why the soda in most cookie recipes is mostly extra.</li>
+      <li>Flour type changes nothing here except self-rising. Rise targets are per 100 g of flour only, not cocoa.</li>
+      <li>Liquids like milk, cream, eggs and butter are treated as neutral.</li>
+    </ul>
+  </details>
+  <details><summary>Sources</summary>
+    <ul>
+      <li><a href="https://bakerpedia.com/?p=30303" rel="noopener">Bakerpedia, chemical leavening formulation</a>: neutralizing values (cream of tartar 45, lactic 93), 0.52 g CO<sub>2</sub> per g soda.</li>
+      <li><a href="https://bakeschool.com/focus-on-baking-soda/" rel="noopener">The Bake School, focus on baking soda</a>: ½ tsp soda per cup of buttermilk, yogurt or sour cream; ¼ tsp soda per cup of flour; ¼ tsp soda for 1 tsp powder.</li>
+      <li><a href="https://kitchensavvy.com/baking-soda-and-buttermilk" rel="noopener">Kitchen Savvy, baking soda and buttermilk</a>: ½ tsp soda per cup of buttermilk.</li>
+      <li><a href="https://chestofbooks.com/food/science/Experimental-Cookery/Batters-And-Doughs-Part-2.html" rel="noopener">Lowe, Experimental Cookery</a>: 1/12 to ½ tsp soda neutralizes 1 cup of honey.</li>
+      <li><a href="https://bakerpedia.com/?p=3528" rel="noopener">Bakerpedia, molasses</a>: ½ tsp soda per cup of molasses (other sources say up to 1 tsp).</li>
+      <li><a href="https://joyofbaking.com/cocoa.html" rel="noopener">Joy of Baking, cocoa</a>: 18 g natural cocoa plus ⅛ tsp soda stands in for Dutch-process.</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11339982/" rel="noopener">ACS Omega 2024, NaOH-treated cocoa</a>: natural cocoa at pH 5.5 reached pH 7.4 to 7.8 with 0.3 mmol NaOH per g.</li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/18290732/" rel="noopener">Penniston et al. 2008</a>: lemon juice has 1.44 g citric acid per fl oz.</li>
+      <li><a href="https://www.webstaurantstore.com/documents/specsheets/clabber_girl_dabp_spec.pdf" rel="noopener">Clabber Girl double-acting powder spec</a>: more than 14.5% available CO<sub>2</sub>.</li>
+      <li><a href="https://opentextbc.ca/ingredients/chapter/sodium-bicarbonate/" rel="noopener">Understanding Ingredients for the Canadian Baker</a>: soda as % of flour: cookies 0.4 to 0.6, cakes 0.5 to 1.0, pancakes 1.4 to 2.0.</li>
+      <li><a href="https://www.kingarthurbaking.com/blog/2024/01/18/self-rising-flour" rel="noopener">King Arthur, self-rising flour</a>: 1½ tsp baking powder per 120 g flour.</li>
+    </ul>
+  </details>
+</div></section>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/leavening.js"></script>
+</body>
+</html>

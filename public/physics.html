@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baking Physics Toolkit</title>
+<meta name="description" content="Pan volume conversion, reduction target weights and high-altitude baking adjustments.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html">Baker's % Scaler</a>
+    <a href="physics.html" aria-current="page">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+  </nav>
+  <h1>Baking Physics Toolkit</h1>
+  <p>Convert recipes between pans by volume, find the scale weight to stop a reduction at, and adjust a sea-level recipe for high altitude using King Arthur's published rules of thumb.</p>
+  <div class="read">
+    <div class="dial"><div class="k" id="k1"></div><div class="v" id="v1"></div><div class="t" id="t1"></div></div>
+    <div class="dial"><div class="k" id="k2"></div><div class="v" id="v2"></div><div class="t" id="t2"></div></div>
+    <div class="dial"><div class="k" id="k3"></div><div class="v small-text" id="v3"></div><div class="t" id="t3"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Tools">
+    <button type="button" role="tab" id="btn-pan" aria-controls="tab-pan" data-tab="pan" aria-selected="true">1. Pan volume &amp; depth</button>
+    <button type="button" role="tab" id="btn-red" aria-controls="tab-red" data-tab="red" aria-selected="false">2. Reduction tare</button>
+    <button type="button" role="tab" id="btn-alt" aria-controls="tab-alt" data-tab="alt" aria-selected="false">3. High altitude</button>
+  </div>
+
+  <section class="card panel" id="tab-pan" role="tabpanel" aria-labelledby="btn-pan">
+    <h2>Pan volume scaling &amp; depth shift</h2>
+    <p class="note">Scales batter by pan volume (cups) so the target pan fills to the same fraction without overflowing, then compares pan depth to guide bake time.</p>
+    <div class="two">
+      <div><label class="f" for="panFrom">Original recipe pan</label><select id="panFrom"></select></div>
+      <div><label class="f" for="panTo">Your target pan</label><select id="panTo"></select></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="panCountFrom">Original pan count</label><input id="panCountFrom" type="number" inputmode="numeric" min="1" step="1" value="2"></div>
+      <div><label class="f" for="panCountTo">Target pan count</label><input id="panCountTo" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+    </div>
+    <div id="panDetails" class="note"></div>
+  </section>
+
+  <section class="card panel" id="tab-red" role="tabpanel" aria-labelledby="btn-red" hidden>
+    <h2>Liquid &amp; fruit reduction tare</h2>
+    <p class="note">Weigh the empty saucepan first, then watch the hot pan on the scale during the reduction: no pouring back and forth.</p>
+    <div class="chips" id="redPresets" role="group" aria-label="Presets"></div>
+    <div class="three">
+      <div><label class="f" for="potG">Empty saucepan (g)</label><input id="potG" type="number" inputmode="decimal" min="0" step="1" value="650"></div>
+      <div><label class="f" for="rawG">Raw ingredient (g)</label><input id="rawG" type="number" inputmode="decimal" min="1" step="1" value="355"></div>
+      <div><label class="f" for="targetEndG">Target reduced mass (g)</label><input id="targetEndG" type="number" inputmode="decimal" min="1" step="1" value="42"></div>
+    </div>
+    <div id="redDetails" class="note"></div>
+  </section>
+
+  <section class="card panel" id="tab-alt" role="tabpanel" aria-labelledby="btn-alt" hidden>
+    <h2>High-altitude compensator</h2>
+    <p class="note">Based on King Arthur's high-altitude guide (a starting point; test and adjust). Flour and liquid changes are per recipe; sugar is 1 Tbsp per cup. Baking powder follows the chart; choose whether the soda does too.</p>
+    <div class="three">
+      <div><label class="f" for="elevFt">Elevation (feet)</label><input id="elevFt" type="number" inputmode="numeric" min="0" max="12000" step="500" value="5000"></div>
+      <div><label class="f" for="altTemp">Sea-level oven temp (°F)</label><input id="altTemp" type="number" inputmode="numeric" min="200" max="550" step="5" value="350"></div>
+      <div><label class="f" for="altFlour">Flour (g)</label><input id="altFlour" type="number" inputmode="decimal" min="0" step="5" value="250"></div>
+    </div>
+    <div class="three">
+      <div><label class="f" for="altBP">Baking powder (g)</label><input id="altBP" type="number" inputmode="decimal" min="0" step="0.5" value="8"></div>
+      <div><label class="f" for="altBS">Baking soda (g)</label><input id="altBS" type="number" inputmode="decimal" min="0" step="0.5" value="2.3"></div>
+      <div><label class="f" for="altSugar">Total sugar (g)</label><input id="altSugar" type="number" inputmode="decimal" min="0" step="5" value="200"></div>
+    </div>
+    <div class="two">
+      <div><label class="f" for="altLiq">Liquid (g)</label><input id="altLiq" type="number" inputmode="decimal" min="0" step="5" value="150"></div>
+      <div><label class="f" for="altMode">Leaveners to reduce</label>
+        <select id="altMode">
+          <option value="powder" selected>Baking powder only (keeps soda to neutralize acid)</option>
+          <option value="both">Powder and soda (King Arthur chart for both)</option>
+        </select></div>
+    </div>
+    <div class="scroll">
+      <table class="stack" id="altTable">
+        <thead><tr><th>Parameter</th><th class="num">Sea level</th><th class="num">Adjusted</th><th>Why</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/physics.js"></script>
+</body>
+</html>

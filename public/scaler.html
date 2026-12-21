@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baker's % Scaler</title>
+<meta name="description" content="Scale any formula by flour weight, target yield or batch multiplier, with baker's percentages and spoon guides.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <nav class="nav" aria-label="Calculators">
+    <a class="brand" href="index.html">Baking Calculators</a>
+    <a href="scaler.html" aria-current="page">Baker's % Scaler</a>
+    <a href="physics.html">Baking Physics</a>
+    <a href="fat-phase.html">Fat Phase &amp; Cookie Texture</a>
+    <a href="leavening.html">Leavening</a>
+  </nav>
+  <h1>Baker's % Scaler</h1>
+  <p>Scale a formula by flour weight, portion count or batch multiplier. Yield uses the net dough or batter mass: browned-butter evaporation is deducted, and finishes and optional add-ins are left out.</p>
+  <div class="read">
+    <div class="dial"><div class="k">Net dough / batter mass</div><div class="v" id="dDough">0</div><div class="t" id="dFinish"></div></div>
+    <div class="dial"><div class="k">Estimated yield</div><div class="v" id="dYield">0</div><div class="t" id="dUnit"></div></div>
+    <div class="dial"><div class="k">Oven and bake</div><div class="v small-text" id="dOven"></div><div class="t" id="dTime"></div></div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap stackcards">
+  <div class="card">
+    <div class="two">
+      <div>
+        <label class="f" for="formulaSel">Formula</label>
+        <select id="formulaSel"></select>
+      </div>
+      <div>
+        <label class="f" id="multLabel">Quick batch multiplier</label>
+        <div class="chips" id="multChips" role="group" aria-labelledby="multLabel">
+          <button type="button" data-m="0.5">0.5×</button>
+          <button type="button" data-m="1" aria-pressed="true">1×</button>
+          <button type="button" data-m="1.5">1.5×</button>
+          <button type="button" data-m="2">2×</button>
+          <button type="button" data-m="3">3×</button>
+        </div>
+      </div>
+    </div>
+    <div class="three">
+      <div><label class="f" for="baseFlour">Flour base (g)</label><input id="baseFlour" type="number" inputmode="decimal" min="1" step="1"></div>
+      <div><label class="f" for="targetYield">Or target yield (portions)</label><input id="targetYield" type="number" inputmode="decimal" min="1" step="1"></div>
+      <div><label class="f" for="unitMass">Portion mass (g each)</label><input id="unitMass" type="number" inputmode="decimal" min="1" step="1"></div>
+    </div>
+    <p class="note" id="sysNote"></p>
+  </div>
+
+  <div class="card">
+    <div class="row-head">
+      <h2 id="rTitle">Formula</h2>
+      <button type="button" class="btn" id="copyBtn">Copy scaled formula</button>
+    </div>
+    <div class="scroll">
+      <table class="stack" id="ingTable">
+        <thead><tr><th>Ingredient</th><th class="num">Scaled mass (g)</th><th class="num">Baker's %</th><th>Spoon guide</th><th>Role</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Items tagged <span class="badge">Finish</span> or <span class="badge">Optional</span> scale with the batch but are left out of the dough yield. <span class="badge">Pre-brown</span> butter is weighed before browning; about 15.3% of its mass is lost as steam, and the net-dough line shows the result.</p>
+    <p class="note" id="formError" role="alert"></p>
+  </div>
+
+  <div class="card editor">
+    <h2>Edit this formula or enter your own</h2>
+    <p class="note">Mark every flour line; together they are the 100% base. Changes apply immediately and stay in this browser tab only.</p>
+    <div class="two">
+      <div><label class="f" for="fName">Formula name</label><input id="fName" type="text" maxlength="80"></div>
+      <div class="three">
+        <div><label class="f" for="fOven">Oven</label><input id="fOven" type="text" maxlength="40"></div>
+        <div><label class="f" for="fTime">Bake time</label><input id="fTime" type="text" maxlength="40"></div>
+        <div><label class="f">&nbsp;</label><button type="button" class="btn" id="addRow">Add ingredient</button></div>
+      </div>
+    </div>
+    <div class="scroll">
+      <table id="editTable">
+        <thead><tr><th>Ingredient</th><th>Grams</th><th>Flour?</th><th>Type</th><th>Spoon guide</th><th>Note</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div></main>
+<footer class="band"><div class="wrap">Rules of thumb for home and professional bakers. Weigh ingredients when you can and taste-test every change. Apache-2.0 licensed; see NOTICE.</div></footer>
+<script type="module" src="js/ui/scaler.js"></script>
+</body>
+</html>
